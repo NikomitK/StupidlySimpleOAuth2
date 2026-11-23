@@ -269,6 +269,38 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.30.2</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.3</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <targetClasses>
+                        <param>net.nikomitk.ssoauth2.*</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>net.nikomitk.ssoauth2.*Test</param>
+                    </targetTests>
+                    <excludedClasses>
+                        <param>net.nikomitk.ssoauth2.exception.*</param>
+                        <param>net.nikomitk.ssoauth2.dto.*</param>
+                    </excludedClasses>
+                    <outputFormats>
+                        <outputFormat>HTML</outputFormat>
+                        <outputFormat>CSV</outputFormat>
+                    </outputFormats>
+                    <timestampedReports>true</timestampedReports>
+                    <features>
+                        <feature>+auto_threads</feature>
+                      </features>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 

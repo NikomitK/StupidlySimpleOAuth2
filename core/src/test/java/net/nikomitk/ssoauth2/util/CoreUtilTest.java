@@ -10,6 +10,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.net.BindException;
@@ -18,6 +19,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -138,6 +140,17 @@ class CoreUtilTest {
                              .plusSeconds(3600), token.validUntil());
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void createAccessTokenUsesInstantMaxWhenExpiresInIsNotPositive(final int expiresIn) {
+
+        final OAuth2TokenResponse response = new OAuth2TokenResponse("access", "Bearer", expiresIn, "refresh");
+
+        final OAuth2AccessToken token = CoreUtil.createAccessToken(response);
+
+        assertEquals(Instant.MAX, token.validUntil());
+    }
+
     @Test
     void createAccessTokenRejectsNullResponse() {
 
@@ -216,6 +229,8 @@ class CoreUtilTest {
 
         assertEquals(201, response.statusCode());
         assertEquals("hello", response.body());
+        assertEquals(Optional.of("text/plain; charset=utf-8"), response.headers()
+                                                                       .firstValue("Content-Type"));
     }
 
     @Test

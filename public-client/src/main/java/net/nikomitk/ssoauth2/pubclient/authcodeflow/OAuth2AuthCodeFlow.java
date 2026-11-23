@@ -136,7 +136,10 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
 
         synchronized (lock) {
 
-            if (waited && getState() instanceof Initial) {
+            if (waited && getState() instanceof Initial initial) {
+                if (initial.error() instanceof OAuth2ErrorResponse errorResponse) {
+                    throw new OAuth2FlowInterruptedException("Authorization failed: " + errorResponse.errorDescription());
+                }
                 throw new OAuth2FlowInterruptedException("Authorization timed out or was cancelled");
             }
 

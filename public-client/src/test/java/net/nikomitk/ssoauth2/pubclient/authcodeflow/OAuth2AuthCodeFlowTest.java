@@ -17,8 +17,10 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLDecoder;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -199,6 +201,7 @@ class OAuth2AuthCodeFlowTest {
         final RecordedRequest tokenRequest = server.takeRequest();
         final Map<String, String> tokenForm = parseFormBody(tokenRequest.getBody()
                                                                         .utf8());
+        assertEquals(redirectUri, URLDecoder.decode(tokenForm.get("redirect_uri"), StandardCharsets.UTF_8));
         assertEquals("authorization_code", tokenForm.get("grant_type"));
         assertEquals("auth-code-123", tokenForm.get("code"));
         assertEquals("test-client", tokenForm.get("client_id"));

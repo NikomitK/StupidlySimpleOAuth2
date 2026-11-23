@@ -28,6 +28,7 @@ Here are some of the things I have planned for the future of this library.
   - [x] handling of error codes in redirect
 - [ ] oidc support
 - [ ] more testing
-  - [ ] mutation testing
+  - [x] mutation testing
   - [ ] better coverage
   - [ ] maybe test-containers (or similar) setup with real authorization server(s)
+
