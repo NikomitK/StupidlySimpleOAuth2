@@ -73,7 +73,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
 
     private OAuth2AuthCodeFlow(final AuthCodeFlowConfiguration configuration, final Object lock) {
 
-        super(lock, new Initial());
+        super(lock, new Initial(), configuration);
         this.lock = lock;
         this.configuration = configuration;
     }

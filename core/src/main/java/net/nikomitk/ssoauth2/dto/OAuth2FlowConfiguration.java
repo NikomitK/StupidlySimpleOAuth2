@@ -17,7 +17,7 @@ import java.time.Duration;
 @Accessors(fluent = true)
 @Getter
 @SuperBuilder
-public abstract class OAuth2FlowConfiguration {
+public class OAuth2FlowConfiguration {
 
     @NonNull
     private final OAuth2Endpoint endpoint;

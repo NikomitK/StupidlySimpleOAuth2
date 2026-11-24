@@ -2,7 +2,7 @@ package net.nikomitk.ssoauth2.pubclient.userpasswordflow;
 
 import lombok.NonNull;
 import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
-import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
+import net.nikomitk.ssoauth2.dto.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
@@ -29,11 +29,9 @@ import static net.nikomitk.ssoauth2.util.CoreUtil.requestBuilder;
 @Deprecated(forRemoval = false)
 public class OAuth2UserPasswordFlow extends OAuth2FlowBase {
 
-    private final OAuth2Endpoint endpoint;
-    private final String clientID;
+    private final OAuth2FlowConfiguration configuration;
     private final String username;
     private final String password;
-    private final String scope;
     private HttpRequest httpRequest;
     private OAuth2AccessToken lastOAuth2TokenResponse;
 
@@ -51,12 +49,27 @@ public class OAuth2UserPasswordFlow extends OAuth2FlowBase {
      */
     public OAuth2UserPasswordFlow(@NonNull final String wellKnownEndpoint, @NonNull final String clientID, @NonNull final String username, @NonNull final String password, @Nullable final String scope) {
 
-        super(new Object());
-        this.endpoint = CoreUtil.queryWellKnownEndpoint(wellKnownEndpoint);
-        this.clientID = clientID;
+        this(OAuth2FlowConfiguration.builder()
+                                    .endpoint(CoreUtil.queryWellKnownEndpoint(wellKnownEndpoint))
+                                    .clientID(clientID)
+                                    .scope(scope)
+                                    .build(), username, password);
+    }
+
+    /**
+     * Creates an instance of the OAuth2 <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3">Resource Owner Password Credentials flow</a>. This <a href="https://www.rfc-editor.org/info/rfc9700/#section-2.4">should not be used</a> for production purposes.
+     * It is still implemented here for testing purposes and because some OAuth2 Authorization Server implementations (e.g. <a href="https://docs.goauthentik.io/add-secure-apps/providers/oauth2/machine_to_machine/">Authentik</a>) change the security assumptions by only allowing app passwords.
+     *
+     * @param configuration an initialized configuration object
+     * @param username      the username to use
+     * @param password      the password to use
+     */
+    public OAuth2UserPasswordFlow(@NonNull final OAuth2FlowConfiguration configuration, @NonNull final String username, @NonNull final String password) {
+
+        super(new Object(), configuration);
+        this.configuration = configuration;
         this.username = username;
         this.password = password;
-        this.scope = scope;
     }
 
     @Override
@@ -68,14 +81,15 @@ public class OAuth2UserPasswordFlow extends OAuth2FlowBase {
                                                .addFormData("grant_type", "password")
                                                .addFormData("username", this.username)
                                                .addFormData("password", this.password)
-                                               .addNullableFormData("scope", scope)
-                                               .addFormData("client_id", this.clientID)
+                                               .addNullableFormData("scope", this.configuration.scope())
+                                               .addFormData("client_id", this.configuration.clientID())
                                                .build();
 
-        this.httpRequest = requestBuilder(URI.create(endpoint.getTokenEndpoint()))
-                                                                                  .header("Content-Type", "application/x-www-form-urlencoded")
-                                                                                  .method("POST", HttpRequest.BodyPublishers.ofString(body))
-                                                                                  .build();
+        this.httpRequest = requestBuilder(URI.create(configuration.endpoint()
+                                                                  .getTokenEndpoint()))
+                                                                                       .header("Content-Type", "application/x-www-form-urlencoded")
+                                                                                       .method("POST", HttpRequest.BodyPublishers.ofString(body))
+                                                                                       .build();
 
         return this;
     }

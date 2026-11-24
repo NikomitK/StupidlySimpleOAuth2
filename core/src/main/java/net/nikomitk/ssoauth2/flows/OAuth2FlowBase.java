@@ -3,6 +3,7 @@ package net.nikomitk.ssoauth2.flows;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.NonNull;
 import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
+import net.nikomitk.ssoauth2.dto.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInvalidTransitionException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
 import net.nikomitk.ssoauth2.flows.types.OAuth2Flow;
@@ -32,27 +33,32 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
     protected static final ObjectMapper objectMapper = CoreUtil.createObjectMapper();
     private volatile OAuth2FlowState state;
     private final Object lock;
+    private final OAuth2FlowConfiguration configuration;
     private static final ScheduledExecutorService scheduler = CoreUtil.createScheduler();
 
     /**
-     * Initializes the common lock object and sets the initial state of the flow.
+     * Initializes the common lock object, sets the initial state, and configures the flow.
      *
-     * @param lock         the object to lock on for synchronizing state transitions
-     * @param initialState the initial state of the flow
+     * @param lock          the object to lock on for synchronizing state transitions
+     * @param initialState  the initial state of the flow
+     * @param configuration the configuration for the OAuth2 flow
      */
-    protected OAuth2FlowBase(@NonNull final Object lock, @NonNull final OAuth2FlowState initialState) {
+    protected OAuth2FlowBase(@NonNull final Object lock, @NonNull final OAuth2FlowState initialState, @NonNull final OAuth2FlowConfiguration configuration) {
 
         this.lock = lock;
         this.state = initialState;
+        this.configuration = configuration;
     }
 
     /**
-     * Initializes the common lock object for synchronizing state transitions. The initial state is set to StatelessFlowState.
-     * @param lock the object to lock on.
+     * Initializes the common lock object for synchronizing state transitions and configures the flow. The initial state is set to StatelessFlowState.
+     *
+     * @param lock          the object to lock on.
+     * @param configuration the configuration for the OAuth2 flow.
      */
-    protected OAuth2FlowBase(@NonNull final Object lock) {
+    protected OAuth2FlowBase(@NonNull final Object lock, @NonNull final OAuth2FlowConfiguration configuration) {
 
-        this(lock, new StatelessFlowState());
+        this(lock, new StatelessFlowState(), configuration);
     }
 
     /**
