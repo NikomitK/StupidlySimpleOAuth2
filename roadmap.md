@@ -14,7 +14,7 @@ Here are some of the things I have planned for the future of this library.
   - [x] timeouts
 - [ ] token revocation
   - [ ] automatically on reset()
-  - [ ] externally callable method in flow
+  - [x] externally callable method in flow
 - [ ] persistence across restarts
   - [ ] interface for persisting refresh tokens/other secrets/flow-state.
   - [ ] implementation of that interface in extra library

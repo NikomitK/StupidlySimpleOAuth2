@@ -5,6 +5,7 @@ import mockwebserver3.MockWebServer;
 import mockwebserver3.RecordedRequest;
 import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
+import net.nikomitk.ssoauth2.dto.OAuth2ErrorCode;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
 import net.nikomitk.ssoauth2.exception.OAuth2RequestException;
@@ -43,7 +44,8 @@ class OAuth2AuthCodeFlowTest {
 
         final OAuth2Endpoint endpoint = new OAuth2Endpoint("https://issuer.example", server.url("/authorize")
                                                                                            .toString(), server.url("/token")
-                                                                                                              .toString(), null, null, null, null, null, null, null, null, null, null);
+                                                                                                              .toString(), null, server.url("/revoke")
+                                                                                                                                       .toString(), null, null, null, null, null, null, null, null);
         final AuthCodeFlowConfiguration config = new AuthCodeFlowConfiguration(endpoint, "test-client", "openid profile", PKCE.S256);
         flow = new OAuth2AuthCodeFlow(config);
     }
@@ -80,6 +82,7 @@ class OAuth2AuthCodeFlowTest {
         assertThrows(OAuth2FlowWrongStateException.class, () -> flow.getAccessToken());
         assertThrows(OAuth2FlowWrongStateException.class, () -> flow.requestAccessToken());
         assertThrows(OAuth2FlowWrongStateException.class, () -> flow.refreshAccessToken());
+        assertTrue(flow.revokeTokens()); // This methods behaviour is an exceptino, explained in its javadoc.
     }
 
     @Test
@@ -268,6 +271,69 @@ class OAuth2AuthCodeFlowTest {
         assertEquals("only-access", flow.getAccessToken()
                                         .token());
         assertThrows(OAuth2FlowWrongStateException.class, () -> flow.refreshAccessToken());
+
+        server.takeRequest(); // consume token request
+        server.enqueue(new MockResponse.Builder().code(200)
+                                                 .build());
+        assertTrue(flow.revokeTokens());
+        final RecordedRequest revokeRequest = server.takeRequest();
+        assertEquals("/revoke", revokeRequest.getTarget());
+        assertEquals(Map.of("token", "only-access", "token_type_hint", "access_token"), parseFormBody(revokeRequest.getBody()
+                                                                                                                   .utf8()));
+    }
+
+    @Test
+    void revokeTokensInRefreshTokenPresentState() throws Exception {
+
+        flow.startFlow();
+        final String rawQuery = URI.create(flow.getAuthUri())
+                                   .getRawQuery();
+        final String redirectUri = UrlUtils.getQueryParameter(rawQuery, "redirect_uri");
+        final String state = UrlUtils.getQueryParameter(rawQuery, "state");
+
+        sendRedirectCallback(redirectUri, "code=auth-code-123&state=" + state);
+
+        server.enqueue(new MockResponse.Builder().body("""
+                {
+                  "access_token": "access-1",
+                  "token_type": "Bearer",
+                  "expires_in": 3600,
+                  "refresh_token": "refresh-1"
+                }
+                """)
+                                                 .build());
+
+        flow.requestAccessToken();
+        server.takeRequest(); // consume token request
+
+        server.enqueue(new MockResponse.Builder().code(200)
+                                                 .build());
+        server.enqueue(new MockResponse.Builder().code(200)
+                                                 .build());
+        assertTrue(flow.revokeTokens());
+
+        final RecordedRequest revokeRefreshRequest = server.takeRequest();
+        assertEquals("POST", revokeRefreshRequest.getMethod());
+        assertEquals("/revoke", revokeRefreshRequest.getTarget());
+        assertEquals(Map.of("token", "refresh-1", "token_type_hint", "refresh_token"), parseFormBody(revokeRefreshRequest.getBody()
+                                                                                                                         .utf8()));
+
+        final RecordedRequest revokeAccessRequest = server.takeRequest();
+        assertEquals("POST", revokeAccessRequest.getMethod());
+        assertEquals("/revoke", revokeAccessRequest.getTarget());
+        assertEquals(Map.of("token", "access-1", "token_type_hint", "access_token"), parseFormBody(revokeAccessRequest.getBody()
+                                                                                                                      .utf8()));
+
+        server.enqueue(new MockResponse.Builder().code(200)
+                                                 .build());
+        server.enqueue(new MockResponse.Builder().code(503)
+                                                 .body("{\"error\":\"unsupported_token_type\"}")
+                                                 .build());
+        final OAuth2RequestException exception = assertThrows(OAuth2RequestException.class, () -> flow.revokeTokens());
+        assertEquals(503, exception.getStatusCode());
+        assertNotNull(exception.getErrorResponse());
+        assertEquals(OAuth2ErrorCode.UNSUPPORTED_TOKEN_TYPE, exception.getErrorResponse()
+                                                                      .error());
     }
 
     @Test

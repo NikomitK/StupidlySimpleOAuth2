@@ -51,4 +51,10 @@ public interface OAuth2Flow {
     @NotNull
     OAuth2AccessToken getValidAccessToken();
 
+    /**
+     * Revoke all tokens this flow holds, if the endpoint supports it and the flow is in a state with tokens.
+     * @return true if the tokens were revoked, false otherwise
+     */
+    boolean revokeTokens();
+
 }

@@ -11,11 +11,18 @@ import net.nikomitk.ssoauth2.states.AuthorizedState;
 import net.nikomitk.ssoauth2.states.ClosableState;
 import net.nikomitk.ssoauth2.states.ExpiringState;
 import net.nikomitk.ssoauth2.states.OAuth2FlowState;
+import net.nikomitk.ssoauth2.states.RefreshableState;
 import net.nikomitk.ssoauth2.states.StatelessFlowState;
 import net.nikomitk.ssoauth2.util.CoreUtil;
+import net.nikomitk.ssoauth2.util.HttpFormBodyBuilder;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -142,5 +149,66 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
             }
         }
     }
+
+    private boolean revokeToken(final String token, final String tokenTypeHint) {
+
+        if (configuration.endpoint()
+                         .getRevocationEndpoint() == null) {
+            throw new UnsupportedOperationException("Revocation endpoint is not supported by the provider");
+        }
+
+        final String body = HttpFormBodyBuilder.newBuilder()
+                                               .addFormData("token", token)
+                                               .addFormData("token_type_hint", tokenTypeHint)
+                                               .build();
+
+        final HttpRequest request = CoreUtil.requestBuilder(URI.create(configuration.endpoint()
+                                                                                    .getRevocationEndpoint()), configuration)
+                                            .POST(HttpRequest.BodyPublishers.ofString(body))
+                                            .header("Content-Type", "application/x-www-form-urlencoded")
+                                            .build();
+
+        HttpResponse<String> response;
+        try {
+            response = configuration.httpClient()
+                                    .send(request, BodyHandlers.ofString());
+        } catch (IOException e) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread()
+                  .interrupt();
+            return false;
+        }
+
+        CoreUtil.checkRequestException(response);
+        return true;
+    }
+
+    /**
+     * Revokes all tokens currently held by the flow using the provider's revocation endpoint.
+     * If the flow is not in a state where it holds tokens, it will return true.
+     * This is because callers may not care if there was actually a revocation and
+     * just want to make sure, there are no more valid tokens left.
+     *
+     * @return true if no valid tokens are held by the flow after this operation, false otherwise
+     * @throws UnsupportedOperationException if the revocation endpoint is not supported by the provider
+     */
+    @Override
+    public boolean revokeTokens() {
+
+        synchronized (lock) {
+            if (getState() instanceof RefreshableState refreshableState) {
+                final boolean revokedRefreshToken = revokeToken(refreshableState.refreshToken(), "refresh_token");
+
+                return revokedRefreshToken && revokeToken(refreshableState.getAccessToken()
+                                                                          .token(), "access_token");
+            } else if (getState() instanceof final AuthorizedState authorizedState) {
+                return revokeToken(authorizedState.getAccessToken()
+                                                  .token(), "access_token");
+            }
+            return true;
+        }
+    }
+
 
 }
