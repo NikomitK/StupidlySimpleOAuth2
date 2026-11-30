@@ -19,11 +19,13 @@ import static net.nikomitk.ssoauth2.util.CoreUtil.requestBuilder;
 public class PubClientUtil {
 
     /**
-     * Builds an HTTP POST request to refresh an access token using a refresh token.
+     * Builds an HTTP POST request to refresh an access token using a refresh token as described in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-6">RFC6749 Section 6</a>.
      *
      * @param refreshToken  the refresh token to use
      * @param configuration the flow configuration containing endpoint, client ID, scope, and HTTP settings
      * @return the prepared {@link HttpRequest}
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-6">RFC6749 Section 6</a>
      */
     @Contract("_, _ -> new")
     public static @NotNull HttpRequest prepareRefreshRequest(@NonNull final String refreshToken, @NonNull final OAuth2FlowConfiguration configuration) {

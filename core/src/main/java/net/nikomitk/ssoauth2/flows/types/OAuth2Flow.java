@@ -28,8 +28,11 @@ public interface OAuth2Flow {
     OAuth2Flow requestAccessToken();
 
     /**
-     * Refresh the access token if possible or just request a new one
+     * Refresh the access token if possible or just request a new one, as described in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-6">RFC6749 Section 6</a>.
+     *
      * @return this flow instance in order to enable chained calls
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-6">RFC6749 Section 6</a>
      */
     @Contract("-> this")
     @NotNull
@@ -52,8 +55,11 @@ public interface OAuth2Flow {
     OAuth2AccessToken getValidAccessToken();
 
     /**
-     * Revoke all tokens this flow holds, if the endpoint supports it and the flow is in a state with tokens.
+     * Revoke all tokens this flow holds, if the endpoint supports it and the flow is in a state with tokens,
+     * as described in <a href="https://www.rfc-editor.org/info/rfc7009/#section-2">RFC7009 Section 2</a>.
+     *
      * @return true if the tokens were revoked, false otherwise
+     * @see <a href="https://www.rfc-editor.org/info/rfc7009/#section-2">RFC7009 Section 2</a>
      */
     boolean revokeTokens();
 

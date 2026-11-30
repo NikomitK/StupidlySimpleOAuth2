@@ -23,7 +23,16 @@ import static net.nikomitk.ssoauth2.util.CoreUtil.createAccessToken;
 import static net.nikomitk.ssoauth2.util.CoreUtil.requestBuilder;
 
 /**
- * Class encapsulating authorization using the Resource Owner Password Credentials Grant described in section 4.3 of RFC6749.
+ * Class encapsulating authorization using the Resource Owner Password Credentials Grant described in
+ * <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3">Section 4.3 of RFC6749</a>.
+ *
+ * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3">RFC6749 Section 4.3</a>
+ * @see <a href="https://www.rfc-editor.org/info/rfc9700/#section-2.4">RFC9700 Section 2.4</a>
+ * @deprecated The Resource Owner Password Credentials grant <a href="https://www.rfc-editor.org/info/rfc9700/#section-2.4">MUST NOT be used</a>
+ *             according to RFC9700 Section 2.4 because it exposes user credentials to the client.
+ *             It is still included in this library (and not marked for removal) for testing purposes and because some
+ *             OAuth2 Authorization Server implementations (e.g. <a href="https://docs.goauthentik.io/add-secure-apps/providers/oauth2/machine_to_machine/">Authentik</a>)
+ *             change the security assumptions by only allowing scoped app passwords/tokens.
  */
 @SuppressWarnings("unused")
 @Deprecated(forRemoval = false)
@@ -72,6 +81,13 @@ public class OAuth2UserPasswordFlow extends OAuth2FlowBase {
         this.password = password;
     }
 
+    /**
+     * Prepares the HTTP request for the Resource Owner Password Credentials Grant access token request as described in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3.2">RFC6749 Section 4.3.2</a>.
+     *
+     * @return this flow instance in order to enable chained calls
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3.2">RFC6749 Section 4.3.2</a>
+     */
     @Override
     @Contract("-> this")
     public @NotNull OAuth2UserPasswordFlow startFlow() {
@@ -94,6 +110,13 @@ public class OAuth2UserPasswordFlow extends OAuth2FlowBase {
         return this;
     }
 
+    /**
+     * Requests an access token from the token endpoint using the Resource Owner Password Credentials Grant as described in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3.2">RFC6749 Section 4.3.2</a>.
+     *
+     * @return this flow instance in order to enable chained calls
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3.2">RFC6749 Section 4.3.2</a>
+     */
     @Override
     @Contract("-> this")
     public @NotNull OAuth2UserPasswordFlow requestAccessToken() {

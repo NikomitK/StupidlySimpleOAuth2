@@ -38,7 +38,12 @@ import static net.nikomitk.ssoauth2.util.CoreUtil.requestBuilder;
 
 
 /**
- * Class encapsulating the OAuth2 Authorization Code flow.
+ * Class encapsulating the OAuth2 Authorization Code flow with PKCE as described in
+ * <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.1">RFC6749 Section 4.1</a> and
+ * <a href="https://www.rfc-editor.org/info/rfc7636">RFC7636</a>.
+ *
+ * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.1">RFC6749 Section 4.1</a>
+ * @see <a href="https://www.rfc-editor.org/info/rfc7636">RFC7636</a>
  */
 @SuppressWarnings({"unused", "UnusedReturnValue"})
 public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow {
@@ -79,9 +84,13 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
     }
 
     /**
-     * Returns the URI that a user can use to authorize.
+     * Returns the URI that a user can use to authorize, constructed according to
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.1.1">RFC6749 Section 4.1.1</a> and
+     * <a href="https://www.rfc-editor.org/info/rfc7636/#section-4.3">RFC7636 Section 4.3</a>.
      *
      * @return the authorization URI
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.1.1">RFC6749 Section 4.1.1</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc7636/#section-4.3">RFC7636 Section 4.3</a>
      */
     @Contract(pure = true)
     public @NotNull String getAuthUri() {
@@ -98,10 +107,12 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
     }
 
     /**
-     * Starts an http server on the loopback interface and a random port. To get the URL the user has to open for
-     * signing in, call the {@link #getAuthUri()} method.
+     * Starts an http server on the loopback interface and a random port to receive the authorization redirect as
+     * described in <a href="https://www.rfc-editor.org/info/rfc8252/#section-7.3">RFC8252 Section 7.3</a>.
+     * To get the URL the user has to open for signing in, call the {@link #getAuthUri()} method.
      *
      * @return the instance this was called on
+     * @see <a href="https://www.rfc-editor.org/info/rfc8252/#section-7.3">RFC8252 Section 7.3</a>
      */
     @Override
     @Contract("-> this")
@@ -111,10 +122,13 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
     }
 
     /**
-     * Requests an OAuth2 access token using the previously acquired access code, as described in section 4.1.3 of
-     * RFC6749.
+     * Requests an OAuth2 access token using the previously acquired authorization code and PKCE verifier, as described in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.1.3">RFC6749 Section 4.1.3</a> and
+     * <a href="https://www.rfc-editor.org/info/rfc7636/#section-4.5">RFC7636 Section 4.5</a>.
      *
      * @return the instance this was called on
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.1.3">RFC6749 Section 4.1.3</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc7636/#section-4.5">RFC7636 Section 4.5</a>
      */
     @Override
     @Contract("-> this")
@@ -191,9 +205,11 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
     }
 
     /**
-     * Refreshes the OAuth2 access token using the stored refresh token, as described in section 6 of RFC6749.
+     * Refreshes the OAuth2 access token using the stored refresh token, as described in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-6">RFC6749 Section 6</a>.
      *
      * @return the instance this was called on
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-6">RFC6749 Section 6</a>
      */
     @Override
     @Contract("-> this")
@@ -258,11 +274,13 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
     }
 
     /**
-     * Starts an http server on the loopback interface and a specified port. To get the URL the user has to open for
-     * signing in, call the {@link #getAuthUri()} method.
+     * Starts an http server on the loopback interface and a specified port to receive the authorization redirect as
+     * described in <a href="https://www.rfc-editor.org/info/rfc8252/#section-7.3">RFC8252 Section 7.3</a>.
+     * To get the URL the user has to open for signing in, call the {@link #getAuthUri()} method.
      *
      * @param port the port to start the http server on
      * @return the instance this was called on
+     * @see <a href="https://www.rfc-editor.org/info/rfc8252/#section-7.3">RFC8252 Section 7.3</a>
      */
     @Contract("_ -> this")
     public @NotNull OAuth2AuthCodeFlow startFlow(@Range(from = 0, to = 65535) final int port) {

@@ -9,7 +9,10 @@ import lombok.NonNull;
 import java.util.List;
 
 /**
- * Data class for an OAuth2 Authorization Server
+ * Data class representing OAuth2 Authorization Server Metadata as described in
+ * <a href="https://www.rfc-editor.org/info/rfc8414/#section-2">RFC8414 Section 2</a>.
+ *
+ * @see <a href="https://www.rfc-editor.org/info/rfc8414/#section-2">RFC8414 Section 2</a>
  */
 @Getter
 @AllArgsConstructor

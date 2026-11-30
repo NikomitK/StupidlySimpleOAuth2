@@ -157,11 +157,15 @@ final public class CoreUtil {
         }
     }
 
-    /** Create an HTTP Server that listens on the loopback address and the given port. The server will use a virtual thread executor.
+    /**
+     * Create an HTTP Server that listens on the loopback address and the given port for receiving OAuth2 authorization redirects,
+     * as described in <a href="https://www.rfc-editor.org/info/rfc8252/#section-7.3">RFC8252 Section 7.3</a>.
+     * The server will use a virtual thread executor.
      *
      * @param port the port to listen on. If the port is 0, a random free port will be used.
      * @return the created HTTP server.
      * @throws IOException If the bound port is already in use, an IOException will be thrown.
+     * @see <a href="https://www.rfc-editor.org/info/rfc8252/#section-7.3">RFC8252 Section 7.3</a>
      */
     @Contract("_ -> new")
     public static @NotNull HttpServer createHttpServer(@Range(from = 0, to = 65535) final int port) throws IOException {
@@ -242,11 +246,14 @@ final public class CoreUtil {
     }
 
     /**
-     * Creates an OAuth2Endpoint by querying an OAuth2 well known endpoint.
-     * @param client the HTTP client to use
+     * Creates an OAuth2Endpoint by querying an OAuth2 well-known discovery endpoint as described in
+     * <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>.
+     *
+     * @param client            the HTTP client to use
      * @param wellKnownEndpoint a valid URI to the well known endpoint
-     * @param objectMapper the ObjectMapper to use
+     * @param objectMapper      the ObjectMapper to use
      * @return an initialized instance of OAuth2Endpoint
+     * @see <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>
      */
     @Contract("_, _, _ -> new")
     public static @NotNull OAuth2Endpoint queryWellKnownEndpoint(@NonNull final HttpClient client, @NonNull final String wellKnownEndpoint, @NonNull final ObjectMapper objectMapper) {
@@ -269,9 +276,12 @@ final public class CoreUtil {
     }
 
     /**
-     * Creates an OAuth2Endpoint by querying an OAuth2 well known endpoint.
+     * Creates an OAuth2Endpoint by querying an OAuth2 well-known discovery endpoint as described in
+     * <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>.
+     *
      * @param wellKnownEndpoint a valid URI to the well known endpoint
      * @return an initialized instance of OAuth2Endpoint
+     * @see <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>
      */
     @Contract("_ -> new")
     public static @NotNull OAuth2Endpoint queryWellKnownEndpoint(@NonNull final String wellKnownEndpoint) {
@@ -280,13 +290,16 @@ final public class CoreUtil {
     }
 
     /**
-     * Sends a token request using the default HTTP client and ObjectMapper.
+     * Sends a token request to the token endpoint using the default HTTP client and ObjectMapper, and parses the
+     * response described in <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>.
      *
      * @param request the token request
      * @return the parsed token response
      * @throws IOException            if an I/O error occurs when sending or receiving
      * @throws InterruptedException   if the operation is interrupted
      * @throws OAuth2RequestException if the server returns a non-200 HTTP status code
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-3.2">RFC6749 Section 3.2</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>
      */
     @Contract("_ -> new")
     public static @NotNull OAuth2TokenResponse requestToken(@NonNull final HttpRequest request) throws IOException, InterruptedException, OAuth2RequestException {
@@ -295,7 +308,8 @@ final public class CoreUtil {
     }
 
     /**
-     * Sends a token request.
+     * Sends a token request to the token endpoint and parses the response described in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>.
      *
      * @param httpClient   the HTTP client to use
      * @param request      the token request
@@ -304,6 +318,8 @@ final public class CoreUtil {
      * @throws IOException            if an I/O error occurs when sending or receiving
      * @throws InterruptedException   if the operation is interrupted
      * @throws OAuth2RequestException if the server returns a non-200 HTTP status code
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-3.2">RFC6749 Section 3.2</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>
      */
     @Contract("_, _, _ -> new")
     public static @NotNull OAuth2TokenResponse requestToken(@NonNull final HttpClient httpClient, @NonNull final HttpRequest request, @NonNull final ObjectMapper objectMapper) throws IOException, InterruptedException, OAuth2RequestException {
@@ -314,10 +330,13 @@ final public class CoreUtil {
     }
 
     /**
-     * Creates an access token from a token response. The token is valid until the time the response was received plus the response's expiry.
+     * Creates an access token from a token response. The token is valid until the time the response was received plus the
+     * response's {@code expires_in} lifetime in seconds as defined in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>.
      *
      * @param tokenResponse the parsed token response
      * @return the access token and the instant until it is valid
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>
      */
     @Contract("_ -> new")
     public static @NotNull OAuth2AccessToken createAccessToken(@NonNull final OAuth2TokenResponse tokenResponse) {
@@ -333,10 +352,12 @@ final public class CoreUtil {
     }
 
     /**
-     * Verifies that the HTTP response status code is 200 OK, throwing an {@link OAuth2RequestException} otherwise.
+     * Verifies that the HTTP response status code is 200 OK, throwing an {@link OAuth2RequestException} (with any parsed
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.2">RFC6749 Section 5.2</a> error response) otherwise.
      *
      * @param response the HTTP response to check
      * @throws OAuth2RequestException if the status code is not 200
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.2">RFC6749 Section 5.2</a>
      */
     public static void checkRequestException(@NonNull final HttpResponse<String> response) throws OAuth2RequestException {
 
@@ -344,11 +365,13 @@ final public class CoreUtil {
     }
 
     /**
-     * Verifies that the HTTP response status code is 200 OK, throwing an {@link OAuth2RequestException} otherwise.
+     * Verifies that the HTTP response status code is 200 OK, throwing an {@link OAuth2RequestException} (with any parsed
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.2">RFC6749 Section 5.2</a> error response) otherwise.
      *
      * @param response     the HTTP response to check
      * @param objectMapper the ObjectMapper used to parse an OAuth2 error response body
      * @throws OAuth2RequestException if the status code is not 200
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.2">RFC6749 Section 5.2</a>
      */
     public static void checkRequestException(@NonNull final HttpResponse<String> response, @NonNull final ObjectMapper objectMapper) throws OAuth2RequestException {
 
@@ -361,11 +384,14 @@ final public class CoreUtil {
     }
 
     /**
-     * Attempts to parse a JSON response body into an {@link OAuth2ErrorResponse}, returning null if the body is blank or not a valid OAuth2 error object.
+     * Attempts to parse a JSON response body into an {@link OAuth2ErrorResponse} as defined in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.2">RFC6749 Section 5.2</a>,
+     * returning null if the body is blank or not a valid OAuth2 error object.
      *
      * @param responseBody the raw HTTP response body
      * @param objectMapper the ObjectMapper used to parse the body
      * @return the parsed {@link OAuth2ErrorResponse}, or null if parsing fails
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.2">RFC6749 Section 5.2</a>
      */
     public static @Nullable OAuth2ErrorResponse parseErrorResponse(@Nullable final String responseBody, @NonNull final ObjectMapper objectMapper) {
 

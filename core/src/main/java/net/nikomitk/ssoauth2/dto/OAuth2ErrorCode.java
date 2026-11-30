@@ -8,7 +8,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * Enum representing standardized OAuth2 error codes from RFC6749, RFC7009, and RFC8628.
+ * Enum representing standardized OAuth2 error codes from
+ * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.2">RFC6749</a>,
+ * <a href="https://www.rfc-editor.org/info/rfc7009/#section-2.2.1">RFC7009</a>, and
+ * <a href="https://www.rfc-editor.org/info/rfc8628/#section-3.5">RFC8628</a>.
  */
 public enum OAuth2ErrorCode {
 
@@ -54,20 +57,24 @@ public enum OAuth2ErrorCode {
     TEMPORARILY_UNAVAILABLE,
 
     /**
-     * The authorization server does not support the revocation of the presented token type (RFC7009 Section 2.2.1).
+     * The authorization server does not support the revocation of the presented token type
+     * (<a href="https://www.rfc-editor.org/info/rfc7009/#section-2.2.1">RFC7009 Section 2.2.1</a>).
      */
     UNSUPPORTED_TOKEN_TYPE,
 
     /**
-     * The authorization request is still pending as the end user hasn't yet completed the user-interaction steps (RFC8628 Section 3.5).
+     * The authorization request is still pending as the end user hasn't yet completed the user-interaction steps
+     * (<a href="https://www.rfc-editor.org/info/rfc8628/#section-3.5">RFC8628 Section 3.5</a>).
      */
     AUTHORIZATION_PENDING,
     /**
-     * Polling is occurring too frequently and the interval must be increased (RFC8628 Section 3.5).
+     * Polling is occurring too frequently and the interval must be increased
+     * (<a href="https://www.rfc-editor.org/info/rfc8628/#section-3.5">RFC8628 Section 3.5</a>).
      */
     SLOW_DOWN,
     /**
-     * The {@code device_code} has expired and the device authorization session has concluded (RFC8628 Section 3.5).
+     * The {@code device_code} has expired and the device authorization session has concluded
+     * (<a href="https://www.rfc-editor.org/info/rfc8628/#section-3.5">RFC8628 Section 3.5</a>).
      */
     EXPIRED_TOKEN,
 

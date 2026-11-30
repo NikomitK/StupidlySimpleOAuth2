@@ -9,13 +9,16 @@ import org.jetbrains.annotations.Nullable;
 import java.time.Instant;
 
 /**
- * Class used to represent the JSON response from an OAuth Authorization Server for the "AccessTokenResponse" described in Section 4.1.4 of RFC6749.
+ * Class used to represent the JSON response from an OAuth Authorization Server for the "AccessTokenResponse" described in
+ * <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.1.4">Section 4.1.4</a> and
+ * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">Section 5.1</a> of RFC6749.
  *
  * @param accessToken  the access token issued by the authorization server
  * @param tokenType    the type of the token issued
  * @param expiresIn    the lifetime in seconds of the access token
  * @param refreshToken the refresh token, which can be used to obtain new access tokens
  * @param receivedAt   the instant when the token response was received
+ * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>
  */
 public record OAuth2TokenResponse(
 

@@ -45,12 +45,14 @@ public class AuthCodeFlowConfiguration extends OAuth2FlowConfiguration {
     }
 
     /**
-     * Creates a new configuration by querying the given OAuth2/OIDC well-known discovery endpoint.
+     * Creates a new configuration by querying the given OAuth2/OIDC well-known discovery endpoint as described in
+     * <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>.
      *
      * @param wellKnownEndpoint the URL of the well-known discovery endpoint
      * @param clientID          the OAuth2 client ID
      * @param scope             optional space-separated OAuth2 scopes
      * @param pkce              the {@link PKCE} code challenge method to use
+     * @see <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>
      */
     public AuthCodeFlowConfiguration(@NonNull final String wellKnownEndpoint, @NonNull final String clientID, @Nullable final String scope, @NonNull final PKCE pkce) {
 
