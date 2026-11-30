@@ -89,3 +89,13 @@ Currently, the following flows are available:
 
 I plan to add more in the future, but I currently don't have enough time.
 Contributions are welcome.
+
+## LLM usage disclaimer
+
+I use the assistance of an LLM for the following use cases:
+
+- Generating test cases (They are still reviewed manually by me)
+- Keeping the javadoc up to date (Also manually reviewed by me)
+- Code review (Only as suggestions, sometimes they catch something I didn't)
+
+Other than that, all actual code is hand-written.
