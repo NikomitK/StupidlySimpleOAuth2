@@ -2,6 +2,7 @@ package net.nikomitk.ssoauth2.pubclient.authcodeflow.states;
 
 import lombok.NonNull;
 import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
+import net.nikomitk.ssoauth2.dto.OAuth2RefreshToken;
 import net.nikomitk.ssoauth2.states.AuthorizedState;
 import net.nikomitk.ssoauth2.states.OAuth2FlowState;
 import net.nikomitk.ssoauth2.states.RefreshableState;
@@ -11,7 +12,7 @@ import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Set;
 
-public record RefreshTokenPresent(@NonNull String refreshToken,
+public record RefreshTokenPresent(@NonNull OAuth2RefreshToken refreshToken,
         @NonNull OAuth2AccessToken accessToken) implements AuthCodeFlowState, AuthorizedState, RefreshableState {
 
     @Override

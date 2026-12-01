@@ -13,6 +13,7 @@ import net.nikomitk.ssoauth2.states.ExpiringState;
 import net.nikomitk.ssoauth2.states.OAuth2FlowState;
 import net.nikomitk.ssoauth2.states.RefreshableState;
 import net.nikomitk.ssoauth2.states.StatelessFlowState;
+import net.nikomitk.ssoauth2.tokens.Token;
 import net.nikomitk.ssoauth2.util.CoreUtil;
 import net.nikomitk.ssoauth2.util.HttpFormBodyBuilder;
 import org.jetbrains.annotations.Contract;
@@ -150,7 +151,7 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
         }
     }
 
-    private boolean revokeToken(final String token, final String tokenTypeHint) {
+    private boolean revokeToken(@NonNull final Token token) {
 
         if (configuration.endpoint()
                          .getRevocationEndpoint() == null) {
@@ -158,8 +159,9 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
         }
 
         final String body = HttpFormBodyBuilder.newBuilder()
-                                               .addFormData("token", token)
-                                               .addFormData("token_type_hint", tokenTypeHint)
+                                               .addFormData("token", token.value())
+                                               .addNullableFormData("token_type_hint", token.tokenTypeHint()
+                                                                                            .orElse(null))
                                                .build();
 
         final HttpRequest request = CoreUtil.requestBuilder(URI.create(configuration.endpoint()
@@ -200,13 +202,11 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
 
         synchronized (lock) {
             if (getState() instanceof RefreshableState refreshableState) {
-                final boolean revokedRefreshToken = revokeToken(refreshableState.refreshToken(), "refresh_token");
+                final boolean revokedRefreshToken = revokeToken(refreshableState.refreshToken());
 
-                return revokedRefreshToken && revokeToken(refreshableState.getAccessToken()
-                                                                          .token(), "access_token");
+                return revokedRefreshToken && revokeToken(refreshableState.getAccessToken());
             } else if (getState() instanceof final AuthorizedState authorizedState) {
-                return revokeToken(authorizedState.getAccessToken()
-                                                  .token(), "access_token");
+                return revokeToken(authorizedState.getAccessToken());
             }
             return true;
         }

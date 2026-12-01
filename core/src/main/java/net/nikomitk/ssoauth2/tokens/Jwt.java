@@ -1,0 +1,308 @@
+package net.nikomitk.ssoauth2.tokens;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.EqualsAndHashCode;
+import lombok.NonNull;
+import net.nikomitk.ssoauth2.util.CoreUtil;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+
+import java.io.IOException;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static net.nikomitk.ssoauth2.util.CoreUtil.REDACTED;
+
+/**
+ * A decoded, <b>unverified</b> JSON Web Token in JWS compact serialization.
+ * Neither the signature nor any claim is checked, so nothing read from this class may be used for trust decisions.
+ *
+ * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-3">RFC7519 Section 3</a>
+ * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1">RFC7519 Section 4.1</a>
+ */
+@EqualsAndHashCode(callSuper = true)
+public class Jwt extends RawToken {
+
+    private static final ObjectMapper MAPPER = CoreUtil.createObjectMapper();
+    private static final TypeReference<Map<String, Object>> JSON_OBJECT = new TypeReference<>() {};
+    private static final int MAX_LENGTH = 16 * 1024;
+
+    private final Map<String, Object> claims;
+    private final Map<String, Object> headers;
+
+    /**
+     * Creates a JWT from already decoded parts. Intended for {@link #parse(String, String)} and subclasses.
+     *
+     * @param type    the token type name
+     * @param value   the complete compact serialization
+     * @param headers the decoded JOSE header
+     * @param claims  the decoded claims set
+     */
+    protected Jwt(@NonNull final String type, @NonNull final String value, @NonNull final Map<String, Object> headers, @NonNull final Map<String, Object> claims) {
+
+        super(type, value);
+        this.headers = Collections.unmodifiableMap(new LinkedHashMap<>(headers));
+        this.claims = Collections.unmodifiableMap(new LinkedHashMap<>(claims));
+    }
+
+    /**
+     * Copy constructor for subclasses that wrap an already parsed JWT.
+     *
+     * @param other the parsed JWT to copy
+     */
+    protected Jwt(@NonNull final Jwt other) {
+
+        super(other.type(), other.value());
+        this.headers = other.headers;
+        this.claims = other.claims;
+    }
+
+    /**
+     * Decodes a JWT in JWS compact serialization as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7515/#section-7.1">RFC7515 Section 7.1</a>, using the base64url encoding from
+     * <a href="https://www.rfc-editor.org/info/rfc7515/#section-2">RFC7515 Section 2</a>.
+     * This only performs the splitting, decoding and JSON structure checks (steps 1 to 5) of
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-7.2">RFC7519 Section 7.2</a>.
+     * The signature and the claims are <b>not</b> validated.
+     * Values with five parts are encrypted JWTs
+     * (<a href="https://www.rfc-editor.org/info/rfc7516/#section-7.1">RFC7516 Section 7.1</a>) and cannot be read, so they are rejected.
+     *
+     * @param type  the token type name to assign
+     * @param value the compact serialization
+     * @return the decoded JWT, or empty if the value is not a readable JWS (e.g. opaque, encrypted or malformed)
+     * @see <a href="https://www.rfc-editor.org/info/rfc7515/#section-7.1">RFC7515 Section 7.1</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-7.2">RFC7519 Section 7.2</a>
+     */
+    public static @NotNull Optional<Jwt> parse(@NonNull final String type, @NonNull final String value) {
+
+        if (value.length() > MAX_LENGTH) {
+            return Optional.empty();
+        }
+
+        final String[] parts = value.split("\\.", -1);
+        if (parts.length != 3) {
+            return Optional.empty();
+        }
+
+        try {
+            return Optional.of(new Jwt(type, value, decodeObject(parts[0]), decodeObject(parts[1])));
+        } catch (final IllegalArgumentException | IOException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static Map<String, Object> decodeObject(final String segment) throws IOException {
+
+        final Map<String, Object> decoded = MAPPER.readValue(Base64.getUrlDecoder()
+                                                                   .decode(segment), JSON_OBJECT);
+        if (decoded == null) { // the JSON literal "null" deserializes to null instead of failing
+            throw new IOException("Segment is not a JSON object");
+        }
+        return decoded;
+    }
+
+    /**
+     * Returns the signing input exactly as received (<code>header.payload</code>), as needed for signature verification.
+     *
+     * @return the signing input
+     */
+    @Contract(pure = true)
+    public @NotNull String signingInput() {
+
+        return value().substring(0, value().lastIndexOf('.'));
+    }
+
+    /**
+     * Returns the decoded signature bytes.
+     *
+     * @return the signature, empty for unsecured JWTs
+     */
+    @Contract(pure = true)
+    public byte @NotNull [] signature() {
+
+        return Base64.getUrlDecoder()
+                     .decode(value().substring(value().lastIndexOf('.') + 1));
+    }
+
+    /**
+     * Returns the decoded JOSE header.
+     *
+     * @return an unmodifiable map of header parameters
+     */
+    @Contract(pure = true)
+    public @NotNull Map<String, Object> headers() {
+
+        return headers;
+    }
+
+    /**
+     * Returns the decoded claims set.
+     *
+     * @return an unmodifiable map of claims
+     */
+    @Contract(pure = true)
+    public @NotNull Map<String, Object> claims() {
+
+        return claims;
+    }
+
+    /**
+     * Returns a single claim.
+     *
+     * @param name the claim name
+     * @return the claim value, or empty if absent or null
+     */
+    public @NotNull Optional<Object> claim(@NonNull final String name) {
+
+        return Optional.ofNullable(claims.get(name));
+    }
+
+    /**
+     * Returns the signing algorithm ({@code alg} header) as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7515/#section-4.1.1">RFC7515 Section 4.1.1</a>.
+     *
+     * @return the algorithm, or empty if absent
+     * @see <a href="https://www.rfc-editor.org/info/rfc7515/#section-4.1.1">RFC7515 Section 4.1.1</a>
+     */
+    public @NotNull Optional<String> algorithm() {
+
+        return stringOf(headers.get("alg"));
+    }
+
+    /**
+     * Returns the key id ({@code kid} header) as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7515/#section-4.1.4">RFC7515 Section 4.1.4</a>.
+     *
+     * @return the key id, or empty if absent
+     * @see <a href="https://www.rfc-editor.org/info/rfc7515/#section-4.1.4">RFC7515 Section 4.1.4</a>
+     */
+    public @NotNull Optional<String> keyId() {
+
+        return stringOf(headers.get("kid"));
+    }
+
+    /**
+     * Returns the issuer ({@code iss} claim) as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.1">RFC7519 Section 4.1.1</a>.
+     *
+     * @return the issuer, or empty if absent
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.1">RFC7519 Section 4.1.1</a>
+     */
+    public @NotNull Optional<String> issuer() {
+
+        return stringOf(claims.get("iss"));
+    }
+
+    /**
+     * Returns the subject ({@code sub} claim) as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.2">RFC7519 Section 4.1.2</a>.
+     *
+     * @return the subject, or empty if absent
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.2">RFC7519 Section 4.1.2</a>
+     */
+    public @NotNull Optional<String> subject() {
+
+        return stringOf(claims.get("sub"));
+    }
+
+    /**
+     * Returns the JWT id ({@code jti} claim) as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.7">RFC7519 Section 4.1.7</a>.
+     *
+     * @return the id, or empty if absent
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.7">RFC7519 Section 4.1.7</a>
+     */
+    public @NotNull Optional<String> id() {
+
+        return stringOf(claims.get("jti"));
+    }
+
+    /**
+     * Returns the audience ({@code aud} claim), which may be a single string or an array of strings in the token, as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.3">RFC7519 Section 4.1.3</a>.
+     *
+     * @return the audiences, empty if absent
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.3">RFC7519 Section 4.1.3</a>
+     */
+    public @NotNull List<String> audience() {
+
+        final Object aud = claims.get("aud");
+        if (aud instanceof final String single) {
+            return List.of(single);
+        }
+        if (aud instanceof final List<?> list) {
+            return list.stream()
+                       .filter(String.class::isInstance)
+                       .map(String.class::cast)
+                       .toList();
+        }
+        return List.of();
+    }
+
+    /**
+     * Returns the expiration time ({@code exp} claim) as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.4">RFC7519 Section 4.1.4</a>.
+     *
+     * @return the expiration time, or empty if absent or not a valid numeric date
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.4">RFC7519 Section 4.1.4</a>
+     */
+    public @NotNull Optional<Instant> expirationTime() {
+
+        return instantOf(claims.get("exp"));
+    }
+
+    /**
+     * Returns the issued-at time ({@code iat} claim) as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.6">RFC7519 Section 4.1.6</a>.
+     *
+     * @return the issue time, or empty if absent or not a valid numeric date
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.6">RFC7519 Section 4.1.6</a>
+     */
+    public @NotNull Optional<Instant> issuedAt() {
+
+        return instantOf(claims.get("iat"));
+    }
+
+    /**
+     * Returns the not-before time ({@code nbf} claim) as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.5">RFC7519 Section 4.1.5</a>.
+     *
+     * @return the not-before time, or empty if absent or not a valid numeric date
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-4.1.5">RFC7519 Section 4.1.5</a>
+     */
+    public @NotNull Optional<Instant> notBefore() {
+
+        return instantOf(claims.get("nbf"));
+    }
+
+    private static Optional<String> stringOf(final Object value) {
+
+        return value instanceof final String s ? Optional.of(s) : Optional.empty();
+    }
+
+    private static Optional<Instant> instantOf(final Object value) {
+
+        if (value instanceof final Number number) {
+            try {
+                return Optional.of(Instant.ofEpochSecond(number.longValue()));
+            } catch (final DateTimeException e) {
+                return Optional.empty();
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public String toString() {
+
+        return "Jwt [type=" + type() + ", alg=" + algorithm().orElse("?") + ", value=" + REDACTED + "]";
+    }
+
+}

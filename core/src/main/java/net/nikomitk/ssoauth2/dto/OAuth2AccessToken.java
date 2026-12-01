@@ -1,28 +1,47 @@
 package net.nikomitk.ssoauth2.dto;
 
 import lombok.NonNull;
-import org.jetbrains.annotations.Contract;
+import net.nikomitk.ssoauth2.tokens.ExpiringRawToken;
 
 import java.time.Instant;
+import java.util.Optional;
 
 /**
- * Data class for storing an OAuth2 access token.
- * @param token the token as a string
- * @param validUntil the instant describing how long the token is valid
+ * An OAuth2 access token (type {@code access_token}) together with the instant at which it expires.
+ *
+ * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-1.4">RFC6749 Section 1.4</a>
  */
-public record OAuth2AccessToken(@NonNull String token, @NonNull Instant validUntil) {
+public class OAuth2AccessToken extends ExpiringRawToken {
+
+    private static final String TYPE = "access_token";
 
     /**
-     * Checks whether the access token has expired (including a 3-second safety buffer).
+     * Creates an access token.
      *
-     * @return true if the token is expired, false otherwise
+     * @param value     the access token as issued by the authorization server
+     * @param expiresAt the instant at which the access token expires
      */
-    @Contract(pure = true)
-    public boolean isExpired() {
+    public OAuth2AccessToken(@NonNull String value, @NonNull Instant expiresAt) {
 
-        return Instant.now()
-                      .plusSeconds(3)
-                      .isAfter(validUntil);
+        super(TYPE, value, expiresAt);
+    }
+
+    @Override
+    public String toString() {
+
+        return "OAuth2AccessToken [super=" + super.toString() + "]";
+    }
+
+    /**
+     * Returns {@code access_token}, the token type hint defined for access tokens in
+     * <a href="https://www.rfc-editor.org/info/rfc7009/#section-2.1">RFC7009 Section 2.1</a>.
+     *
+     * @return the token type hint
+     */
+    @Override
+    public Optional<String> tokenTypeHint() {
+
+        return Optional.of(TYPE);
     }
 
 }

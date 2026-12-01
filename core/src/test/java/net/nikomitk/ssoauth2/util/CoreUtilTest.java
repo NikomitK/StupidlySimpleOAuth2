@@ -135,9 +135,9 @@ class CoreUtilTest {
 
         final OAuth2AccessToken token = CoreUtil.createAccessToken(response);
 
-        assertEquals("access", token.token());
+        assertEquals("access", token.value());
         assertEquals(response.receivedAt()
-                             .plusSeconds(3600), token.validUntil());
+                             .plusSeconds(3600), token.expiresAt());
     }
 
     @ParameterizedTest
@@ -148,7 +148,17 @@ class CoreUtilTest {
 
         final OAuth2AccessToken token = CoreUtil.createAccessToken(response);
 
-        assertEquals(Instant.MAX, token.validUntil());
+        assertEquals(Instant.MAX, token.expiresAt());
+    }
+
+    @Test
+    void createAccessTokenUsesInstantMaxWhenExpiresInIsMissingFromTheJsonResponse() throws IOException {
+
+        final OAuth2TokenResponse response = CoreUtil.createObjectMapper()
+                                                     .readValue("{\"access_token\":\"access\",\"token_type\":\"Bearer\"}", OAuth2TokenResponse.class);
+
+        assertEquals(Instant.MAX, CoreUtil.createAccessToken(response)
+                                          .expiresAt());
     }
 
     @Test

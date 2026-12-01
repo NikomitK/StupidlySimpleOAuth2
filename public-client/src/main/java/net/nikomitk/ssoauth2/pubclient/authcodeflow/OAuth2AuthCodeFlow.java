@@ -6,6 +6,7 @@ import lombok.NonNull;
 import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorCode;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorResponse;
+import net.nikomitk.ssoauth2.dto.OAuth2RefreshToken;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
@@ -31,9 +32,10 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.Objects;
+import java.util.Optional;
 
 import static net.nikomitk.ssoauth2.util.CoreUtil.createAccessToken;
+import static net.nikomitk.ssoauth2.util.CoreUtil.createRefreshToken;
 import static net.nikomitk.ssoauth2.util.CoreUtil.requestBuilder;
 
 
@@ -176,12 +178,11 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
 
                     final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(configuration.httpClient(), request, objectMapper);
 
-                    final String refreshToken = tokenResponse.refreshToken();
-                    if (refreshToken != null) {
-                        transitionTo(new RefreshTokenPresent(refreshToken, createAccessToken(tokenResponse)));
-                    } else {
-                        transitionTo(new AccessTokenPresent(createAccessToken(tokenResponse)));
-                    }
+                    final OAuth2AccessToken accessToken = createAccessToken(tokenResponse);
+                    final Optional<AuthCodeFlowState> refreshTokenPresent = createRefreshToken(tokenResponse).<AuthCodeFlowState>map(r -> new RefreshTokenPresent(r, accessToken));
+                    final AuthCodeFlowState newState = refreshTokenPresent.orElseGet(() -> new AccessTokenPresent(accessToken));
+
+                    transitionTo(newState);
 
                     return this;
                 } catch (final IOException e) {
@@ -218,14 +219,17 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
         synchronized (lock) {
             if (getState() instanceof final RefreshTokenPresent refreshTokenPresent) {
 
-                final HttpRequest request = PubClientUtil.prepareRefreshRequest(refreshTokenPresent.refreshToken(), configuration);
+                final HttpRequest request = PubClientUtil.prepareRefreshRequest(refreshTokenPresent.refreshToken()
+                                                                                                   .value(), configuration);
                 try {
                     final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(configuration.httpClient(), request, objectMapper);
 
 
-                    final String refreshToken = Objects.requireNonNullElse(tokenResponse.refreshToken(), refreshTokenPresent.refreshToken());
+                    // the server may rotate the refresh token; if it does not, the current one stays valid
+                    final OAuth2RefreshToken refreshToken = CoreUtil.createRefreshToken(tokenResponse)
+                                                                    .orElse(refreshTokenPresent.refreshToken());
 
-                    transitionTo(new RefreshTokenPresent(refreshToken, createAccessToken(tokenResponse)));
+                    transitionTo(new RefreshTokenPresent(refreshToken, CoreUtil.createAccessToken(tokenResponse)));
 
                 } catch (final IOException e) {
                     throw new UncheckedIOException(e);
@@ -357,7 +361,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
                     transitionTo(new AuthCodePresent(code, awaitingAuthCode.getRedirectUri(), awaitingAuthCode.getCodeVerifier()));
                 } else {
                     final String error = UrlUtils.getQueryParameter(exchange, "error");
-                    OAuth2ErrorResponse errorResponse = null;
+                    OAuth2ErrorResponse errorResponse = null; // TODO make cleaner
                     if (error != null && !error.isBlank()) {
                         final String errorDescription = UrlUtils.getQueryParameter(exchange, "error_description");
                         final String errorUri = UrlUtils.getQueryParameter(exchange, "error_uri");

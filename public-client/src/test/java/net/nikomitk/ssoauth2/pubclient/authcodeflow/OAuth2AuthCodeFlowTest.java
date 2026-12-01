@@ -199,7 +199,7 @@ class OAuth2AuthCodeFlowTest {
         flow.requestAccessToken();
 
         final OAuth2AccessToken token1 = flow.getAccessToken();
-        assertEquals("access-1", token1.token());
+        assertEquals("access-1", token1.value());
 
         final RecordedRequest tokenRequest = server.takeRequest();
         final Map<String, String> tokenForm = parseFormBody(tokenRequest.getBody()
@@ -222,7 +222,7 @@ class OAuth2AuthCodeFlowTest {
 
         flow.refreshAccessToken();
         assertEquals("access-2", flow.getAccessToken()
-                                     .token());
+                                     .value());
 
         final RecordedRequest refreshRequest1 = server.takeRequest();
         final Map<String, String> refreshForm1 = parseFormBody(refreshRequest1.getBody()
@@ -243,7 +243,7 @@ class OAuth2AuthCodeFlowTest {
 
         flow.refreshAccessToken();
         assertEquals("access-3", flow.getAccessToken()
-                                     .token());
+                                     .value());
     }
 
     @Test
@@ -269,7 +269,7 @@ class OAuth2AuthCodeFlowTest {
         flow.requestAccessToken();
 
         assertEquals("only-access", flow.getAccessToken()
-                                        .token());
+                                        .value());
         assertThrows(OAuth2FlowWrongStateException.class, () -> flow.refreshAccessToken());
 
         server.takeRequest(); // consume token request

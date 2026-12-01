@@ -8,6 +8,7 @@ import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorCode;
 import net.nikomitk.ssoauth2.dto.OAuth2FlowConfiguration;
+import net.nikomitk.ssoauth2.dto.OAuth2RefreshToken;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
 import net.nikomitk.ssoauth2.exception.OAuth2RequestException;
 import net.nikomitk.ssoauth2.flows.types.OAuth2Flow;
@@ -23,6 +24,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -66,7 +68,7 @@ class OAuth2FlowBaseTest {
     }
 
     private record TestRefreshableState(OAuth2AccessToken accessToken,
-            String refreshToken) implements RefreshableState {
+            OAuth2RefreshToken refreshToken) implements RefreshableState {
 
         @Override
         public @NotNull OAuth2AccessToken getAccessToken() {
@@ -166,7 +168,7 @@ class OAuth2FlowBaseTest {
 
         final OAuth2AccessToken accessToken = new OAuth2AccessToken("access-123", Instant.now()
                                                                                          .plusSeconds(3600));
-        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, "refresh-123"), createConfiguration(null));
+        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, new OAuth2RefreshToken("refresh-123")), createConfiguration(null));
 
         assertThrows(UnsupportedOperationException.class, flow::revokeTokens);
     }
@@ -195,6 +197,31 @@ class OAuth2FlowBaseTest {
     }
 
     @Test
+    void revokeTokensOmitsTokenTypeHintWhenTokenHasNone() throws InterruptedException {
+
+        server.enqueue(new MockResponse.Builder().code(200)
+                                                 .build());
+        final OAuth2AccessToken accessToken = new OAuth2AccessToken("access-123", Instant.now()
+                                                                                         .plusSeconds(3600)) {
+
+            @Override
+            public Optional<String> tokenTypeHint() {
+
+                return Optional.empty();
+            }
+
+        };
+        final TestFlow flow = new TestFlow(new TestAuthorizedState(accessToken), createConfiguration(server.url("/revoke")
+                                                                                                           .toString()));
+
+        assertTrue(flow.revokeTokens());
+
+        final RecordedRequest request = server.takeRequest();
+        assertEquals(Map.of("token", "access-123"), parseFormBody(request.getBody()
+                                                                         .utf8()));
+    }
+
+    @Test
     void revokeTokensInRefreshableStateRevokesRefreshAndAccessTokensAndReturnsTrue() throws InterruptedException {
 
         server.enqueue(new MockResponse.Builder().code(200)
@@ -203,8 +230,8 @@ class OAuth2FlowBaseTest {
                                                  .build());
         final OAuth2AccessToken accessToken = new OAuth2AccessToken("access-123", Instant.now()
                                                                                          .plusSeconds(3600));
-        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, "refresh-123"), createConfiguration(server.url("/revoke")
-                                                                                                                           .toString()));
+        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, new OAuth2RefreshToken("refresh-123")), createConfiguration(server.url("/revoke")
+                                                                                                                                                   .toString()));
 
         assertTrue(flow.revokeTokens());
         assertEquals(2, server.getRequestCount());
@@ -259,8 +286,8 @@ class OAuth2FlowBaseTest {
                                                  .build());
         final OAuth2AccessToken accessToken = new OAuth2AccessToken("access-123", Instant.now()
                                                                                          .plusSeconds(3600));
-        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, "refresh-123"), createConfiguration(server.url("/revoke")
-                                                                                                                           .toString()));
+        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, new OAuth2RefreshToken("refresh-123")), createConfiguration(server.url("/revoke")
+                                                                                                                                                   .toString()));
 
         final OAuth2RequestException exception = assertThrows(OAuth2RequestException.class, flow::revokeTokens);
         assertEquals(400, exception.getStatusCode());
@@ -303,8 +330,8 @@ class OAuth2FlowBaseTest {
         });
         final OAuth2AccessToken accessToken = new OAuth2AccessToken("access-123", Instant.now()
                                                                                          .plusSeconds(3600));
-        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, "refresh-123"), createConfiguration(server.url("/revoke")
-                                                                                                                           .toString()));
+        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, new OAuth2RefreshToken("refresh-123")), createConfiguration(server.url("/revoke")
+                                                                                                                                                   .toString()));
 
         assertFalse(flow.revokeTokens());
     }
@@ -316,8 +343,8 @@ class OAuth2FlowBaseTest {
                                                  .build());
         final OAuth2AccessToken accessToken = new OAuth2AccessToken("access-123", Instant.now()
                                                                                          .plusSeconds(3600));
-        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, "refresh-123"), createConfiguration(server.url("/revoke")
-                                                                                                                           .toString()));
+        final TestFlow flow = new TestFlow(new TestRefreshableState(accessToken, new OAuth2RefreshToken("refresh-123")), createConfiguration(server.url("/revoke")
+                                                                                                                                                   .toString()));
 
         Thread.currentThread()
               .interrupt();

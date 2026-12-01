@@ -111,7 +111,7 @@ class OAuth2UserPasswordFlowTest {
                                             .getAccessToken();
 
         assertNotNull(token);
-        assertEquals("token-1", token.token());
+        assertEquals("token-1", token.value());
         assertFalse(token.isExpired());
 
         final RecordedRequest request = server.takeRequest();
@@ -138,11 +138,11 @@ class OAuth2UserPasswordFlowTest {
         flow.startFlow()
             .requestAccessToken();
         assertEquals("first", flow.getAccessToken()
-                                  .token());
+                                  .value());
 
         flow.refreshAccessToken();
         assertEquals("second", flow.getAccessToken()
-                                   .token());
+                                   .value());
     }
 
     @Test

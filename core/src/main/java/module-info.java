@@ -10,6 +10,7 @@ module net.nikomitk.ssoauth2 {
     requires static lombok;
     requires static org.jetbrains.annotations;
     requires java.desktop;
+    requires java.base;
 
     exports net.nikomitk.ssoauth2.dto;
     exports net.nikomitk.ssoauth2.flows;
@@ -18,6 +19,7 @@ module net.nikomitk.ssoauth2 {
     exports net.nikomitk.ssoauth2.exception;
     exports net.nikomitk.ssoauth2.states;
     exports net.nikomitk.ssoauth2.flows.types;
+    exports net.nikomitk.ssoauth2.tokens;
 
     opens net.nikomitk.ssoauth2.dto to com.fasterxml.jackson.databind;
 }

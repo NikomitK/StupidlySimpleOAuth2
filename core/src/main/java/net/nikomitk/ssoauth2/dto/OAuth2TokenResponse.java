@@ -15,7 +15,7 @@ import java.time.Instant;
  *
  * @param accessToken  the access token issued by the authorization server
  * @param tokenType    the type of the token issued
- * @param expiresIn    the lifetime in seconds of the access token
+ * @param expiresIn    the lifetime in seconds of the access token, 0 if the server omitted it (see {@link net.nikomitk.ssoauth2.util.CoreUtil#createAccessToken})
  * @param refreshToken the refresh token, which can be used to obtain new access tokens
  * @param receivedAt   the instant when the token response was received
  * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>

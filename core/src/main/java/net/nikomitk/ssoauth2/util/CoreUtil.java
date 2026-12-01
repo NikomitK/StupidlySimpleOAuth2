@@ -11,6 +11,7 @@ import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorResponse;
 import net.nikomitk.ssoauth2.dto.OAuth2FlowConfiguration;
+import net.nikomitk.ssoauth2.dto.OAuth2RefreshToken;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
 import net.nikomitk.ssoauth2.exception.OAuth2RequestException;
 import org.jetbrains.annotations.Contract;
@@ -34,6 +35,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.function.Function;
@@ -45,6 +47,12 @@ import java.util.function.Function;
 final public class CoreUtil {
 
     private static final SecureRandom DEFAULT_SECURE_RANDOM = new SecureRandom();
+
+    /**
+     * Placeholder printed instead of secret values (tokens, secrets) in {@code toString()} output, so they do not leak into logs.
+     */
+    public static final String REDACTED = "[REDACTED]";
+
     private static final ObjectMapper DEFAULT_OBJECT_MAPPER = createObjectMapper();
     /**
      * Default HTTP request timeout (15 seconds).
@@ -333,6 +341,8 @@ final public class CoreUtil {
      * Creates an access token from a token response. The token is valid until the time the response was received plus the
      * response's {@code expires_in} lifetime in seconds as defined in
      * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>.
+     * {@code expires_in} is only RECOMMENDED by the RFC. If the server omits it (or sends a value that is not positive),
+     * the token is treated as never expiring ({@link Instant#MAX}), because the library cannot observe rejections by the resource server.
      *
      * @param tokenResponse the parsed token response
      * @return the access token and the instant until it is valid
@@ -349,6 +359,23 @@ final public class CoreUtil {
             validUntil = Instant.MAX;
         }
         return new OAuth2AccessToken(tokenResponse.accessToken(), validUntil);
+    }
+
+    /**
+     * Creates a refresh token from a token response. The {@code refresh_token} parameter is optional in
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>, so the result is empty if the server did not issue one.
+     * A blank value is treated as not issued.
+     *
+     * @param tokenResponse the parsed token response
+     * @return the refresh token, or empty if the response contains none
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>
+     */
+    @Contract(pure = true)
+    public static @NotNull Optional<OAuth2RefreshToken> createRefreshToken(@NonNull final OAuth2TokenResponse tokenResponse) {
+
+        return Optional.ofNullable(tokenResponse.refreshToken())
+                       .filter(value -> !value.isBlank())
+                       .map(OAuth2RefreshToken::new);
     }
 
     /**

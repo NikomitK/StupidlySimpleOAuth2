@@ -1,5 +1,9 @@
 package net.nikomitk.ssoauth2.states;
 
+import net.nikomitk.ssoauth2.dto.OAuth2RefreshToken;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+
 /**
  * Interface representing a state in the OAuth2 flow where a refresh token is available. This state allows retrieval of the refresh token.
  */
@@ -10,6 +14,8 @@ public interface RefreshableState extends AuthorizedState {
      *
      * @return the refresh token.
      */
-    String refreshToken();
+    @Contract(pure = true)
+    @NotNull
+    OAuth2RefreshToken refreshToken();
 
 }
