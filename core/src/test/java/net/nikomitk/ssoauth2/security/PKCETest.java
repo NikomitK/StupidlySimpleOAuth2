@@ -12,20 +12,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PKCETest {
 
-    // Example from RFC 7636, Appendix B
-    private static final String RFC_CODE_VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-    private static final String RFC_S256_CODE_CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
-
-    @Test
-    void s256CodeChallengeMatchesRfcExample() {
-
-        assertEquals(RFC_S256_CODE_CHALLENGE, PKCE.S256.generateCodeChallenge(RFC_CODE_VERIFIER));
-    }
+    // The S256 example from RFC 7636, Appendix B is verified in RFC7636Test.
+    private static final String CODE_VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 
     @Test
     void plainCodeChallengeEqualsCodeVerifier() {
 
-        assertEquals(RFC_CODE_VERIFIER, PKCE.PLAIN.generateCodeChallenge(RFC_CODE_VERIFIER));
+        assertEquals(CODE_VERIFIER, PKCE.PLAIN.generateCodeChallenge(CODE_VERIFIER));
     }
 
     @ParameterizedTest

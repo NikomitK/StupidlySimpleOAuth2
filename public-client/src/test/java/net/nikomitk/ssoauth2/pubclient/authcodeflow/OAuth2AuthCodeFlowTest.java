@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -131,6 +132,48 @@ class OAuth2AuthCodeFlowTest {
         assertEquals(400, badResponse.statusCode());
         // still awaiting valid callback
         assertNotNull(flow.getAuthUri());
+    }
+
+    @Test
+    void redirectCallbackOnADifferentPathIsRejectedAndStaysInAwaitingAuthCode() throws Exception {
+
+        flow.startFlow();
+        final String rawQuery = URI.create(flow.getAuthUri())
+                                   .getRawQuery();
+        final String redirectUri = UrlUtils.getQueryParameter(rawQuery, "redirect_uri");
+        final String state = UrlUtils.getQueryParameter(rawQuery, "state");
+
+        final HttpResponse<String> response = sendRedirectCallback(redirectUri + "/other", "code=auth-code-123&state=" + state);
+
+        assertNotEquals(200, response.statusCode());
+        assertNotNull(flow.getAuthUri());
+        assertEquals(0, server.getRequestCount());
+    }
+
+    @Test
+    void revokeTokensIdentifiesThePublicClientWithItsClientId() throws Exception {
+
+        flow.startFlow();
+        final String rawQuery = URI.create(flow.getAuthUri())
+                                   .getRawQuery();
+        final String redirectUri = UrlUtils.getQueryParameter(rawQuery, "redirect_uri");
+        final String state = UrlUtils.getQueryParameter(rawQuery, "state");
+        sendRedirectCallback(redirectUri, "code=auth-code-123&state=" + state);
+        server.enqueue(new MockResponse.Builder().body("""
+                {"access_token": "only-access", "token_type": "Bearer", "expires_in": 3600}
+                """)
+                                                 .build());
+        flow.requestAccessToken();
+        server.takeRequest(); // consume token request
+
+        server.enqueue(new MockResponse.Builder().code(200)
+                                                 .build());
+        assertTrue(flow.revokeTokens());
+
+        final Map<String, String> form = parseFormBody(server.takeRequest()
+                                                             .getBody()
+                                                             .utf8());
+        assertEquals("test-client", form.get("client_id"));
     }
 
     @Test
