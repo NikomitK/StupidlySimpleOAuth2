@@ -171,13 +171,22 @@ class JwtTest {
     }
 
     @Test
-    void headerAccessorsAreEmptyWhenAbsentOrNotStrings() {
+    void keyIdAccessorIsEmptyWhenAbsentOrNotAString() {
 
-        final Jwt jwt = Jwt.parse(TYPE, jwt("{\"alg\":5}", "{}"))
-                           .orElseThrow();
+        final Jwt absent = Jwt.parse(TYPE, jwt("{\"alg\":\"RS256\"}", "{}"))
+                              .orElseThrow();
+        final Jwt wrongType = Jwt.parse(TYPE, jwt("{\"alg\":\"RS256\",\"kid\":5}", "{}"))
+                                 .orElseThrow();
 
-        assertEquals(Optional.empty(), jwt.algorithm());
-        assertEquals(Optional.empty(), jwt.keyId());
+        assertEquals(Optional.empty(), absent.keyId());
+        assertEquals(Optional.empty(), wrongType.keyId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"alg\":5}", "{\"alg\":null}", "{\"alg\":\"\"}", "{\"alg\":[\"RS256\"]}"})
+    void parseRejectsHeadersWithoutAStringAlgorithm(final String header) {
+
+        assertEquals(Optional.empty(), Jwt.parse(TYPE, jwt(header, "{}")));
     }
 
     // ------------------------------------------------------ registered claims

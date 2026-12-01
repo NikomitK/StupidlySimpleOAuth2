@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Covered:
  * <ul>
  * <li>§2: base64url encoding without padding</li>
+ * <li>§4.1.1: mandatory {@code alg} header parameter</li>
  * <li>§7.1: JWS compact serialization</li>
  * </ul>
  */
@@ -44,6 +45,15 @@ class RFC7515Test {
     void allThreeSegmentsMustBeBase64Url() {
 
         assertTrue(Jwt.parse("test", "eyJhbGciOiJIUzI1NiJ9.e30.*")
+                      .isEmpty());
+    }
+
+    /** RFC 7515 §4.1.1 */
+    @Test
+    void headerWithoutAlgorithmIsRejected() {
+
+        // header is "{}", which lacks the mandatory "alg" parameter
+        assertTrue(Jwt.parse("test", "e30.e30.")
                       .isEmpty());
     }
 

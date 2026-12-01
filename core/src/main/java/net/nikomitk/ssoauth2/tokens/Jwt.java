@@ -128,6 +128,9 @@ public class Jwt extends RawToken {
 
         try {
             final Map<String, Object> header = decodeObject(parts[0]);
+            if (!(header.get("alg") instanceof final String alg) || alg.isEmpty()) { // "alg" is mandatory (RFC 7515 4.1.1)
+                return Optional.empty();
+            }
             if (header.containsKey("crit")) { // no critical header extensions are understood in this library (RFC 7515 4.1.11)
                 return Optional.empty();
             }
