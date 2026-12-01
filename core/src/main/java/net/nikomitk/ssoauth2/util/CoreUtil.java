@@ -341,8 +341,9 @@ final public class CoreUtil {
      * Creates an access token from a token response. The token is valid until the time the response was received plus the
      * response's {@code expires_in} lifetime in seconds as defined in
      * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>.
-     * {@code expires_in} is only RECOMMENDED by the RFC. If the server omits it (or sends a value that is not positive),
-     * the token is treated as never expiring ({@link Instant#MAX}), because the library cannot observe rejections by the resource server.
+     * {@code expires_in} is only RECOMMENDED by the RFC. If the server omits it, the token is treated as never expiring
+     * ({@link Instant#MAX}), because the library cannot observe rejections by the resource server.
+     * A value of {@code 0} or a negative value is a lifetime that has already elapsed, so the token is expired when it is created.
      *
      * @param tokenResponse the parsed token response
      * @return the access token and the instant until it is valid
@@ -352,11 +353,12 @@ final public class CoreUtil {
     public static @NotNull OAuth2AccessToken createAccessToken(@NonNull final OAuth2TokenResponse tokenResponse) {
 
         final Instant validUntil;
-        if (tokenResponse.expiresIn() > 0) {
-            validUntil = tokenResponse.receivedAt()
-                                      .plusSeconds(tokenResponse.expiresIn());
-        } else {
+        final Integer expiresIn = tokenResponse.expiresIn();
+        if (expiresIn == null) {
             validUntil = Instant.MAX;
+        } else {
+            validUntil = tokenResponse.receivedAt()
+                                      .plusSeconds(expiresIn);
         }
         return new OAuth2AccessToken(tokenResponse.accessToken(), validUntil);
     }

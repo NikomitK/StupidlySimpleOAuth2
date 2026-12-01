@@ -142,13 +142,24 @@ class CoreUtilTest {
 
     @ParameterizedTest
     @ValueSource(ints = {0, -1})
-    void createAccessTokenUsesInstantMaxWhenExpiresInIsNotPositive(final int expiresIn) {
+    void createAccessTokenIsAlreadyExpiredWhenExpiresInIsNotPositive(final int expiresIn) {
 
         final OAuth2TokenResponse response = new OAuth2TokenResponse("access", "Bearer", expiresIn, "refresh");
 
         final OAuth2AccessToken token = CoreUtil.createAccessToken(response);
 
-        assertEquals(Instant.MAX, token.expiresAt());
+        assertEquals(response.receivedAt()
+                             .plusSeconds(expiresIn), token.expiresAt());
+        assertTrue(token.isExpired());
+    }
+
+    @Test
+    void createAccessTokenUsesInstantMaxWhenExpiresInIsNull() {
+
+        final OAuth2TokenResponse response = new OAuth2TokenResponse("access", "Bearer", null, "refresh");
+
+        assertEquals(Instant.MAX, CoreUtil.createAccessToken(response)
+                                          .expiresAt());
     }
 
     @Test

@@ -15,7 +15,7 @@ import java.time.Instant;
  *
  * @param accessToken  the access token issued by the authorization server
  * @param tokenType    the type of the token issued
- * @param expiresIn    the lifetime in seconds of the access token, 0 if the server omitted it (see {@link net.nikomitk.ssoauth2.util.CoreUtil#createAccessToken})
+ * @param expiresIn    the lifetime in seconds of the access token, {@code null} if the server omitted it (see {@link net.nikomitk.ssoauth2.util.CoreUtil#createAccessToken})
  * @param refreshToken the refresh token, which can be used to obtain new access tokens
  * @param receivedAt   the instant when the token response was received
  * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>
@@ -24,7 +24,7 @@ public record OAuth2TokenResponse(
 
         @JsonProperty("access_token") @NonNull String accessToken,
         @JsonProperty("token_type") @NonNull String tokenType,
-        @JsonProperty("expires_in") int expiresIn,
+        @JsonProperty("expires_in") @Nullable Integer expiresIn,
         @JsonProperty("refresh_token") @Nullable String refreshToken,
         // set when Jackson creates the instance, i.e. when the response is parsed
         @JsonIgnore @NotNull Instant receivedAt) {
@@ -44,10 +44,10 @@ public record OAuth2TokenResponse(
      *
      * @param accessToken  the access token issued by the authorization server
      * @param tokenType    the type of the token issued
-     * @param expiresIn    the lifetime in seconds of the access token
+     * @param expiresIn    the lifetime in seconds of the access token, {@code null} if the server omitted it
      * @param refreshToken the refresh token, which can be used to obtain new access tokens
      */
-    public OAuth2TokenResponse(@NonNull String accessToken, @NonNull String tokenType, int expiresIn, @Nullable String refreshToken) {
+    public OAuth2TokenResponse(@NonNull String accessToken, @NonNull String tokenType, @Nullable Integer expiresIn, @Nullable String refreshToken) {
 
         this(accessToken, tokenType, expiresIn, refreshToken, Instant.now());
     }
