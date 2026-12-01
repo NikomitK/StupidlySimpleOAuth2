@@ -127,7 +127,11 @@ public class Jwt extends RawToken {
         }
 
         try {
-            return Optional.of(new Jwt(type, value, decodeObject(parts[0]), decodeObject(parts[1])));
+            final Map<String, Object> header = decodeObject(parts[0]);
+            if (header.containsKey("crit")) { // no critical header extensions are understood in this library (RFC 7515 4.1.11)
+                return Optional.empty();
+            }
+            return Optional.of(new Jwt(type, value, header, decodeObject(parts[1])));
         } catch (final IllegalArgumentException | IOException e) {
             return Optional.empty();
         }
