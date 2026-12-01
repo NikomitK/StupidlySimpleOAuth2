@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import lombok.EqualsAndHashCode;
-import lombok.Getter;
 import lombok.NonNull;
 import net.nikomitk.ssoauth2.util.CoreUtil;
 import org.jetbrains.annotations.Contract;
@@ -14,6 +13,9 @@ import org.jetbrains.annotations.NotNull;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.ByteBuffer;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.util.Base64;
@@ -131,10 +133,34 @@ public class Jwt extends RawToken {
         }
     }
 
+    /**
+     * Decodes a base64url encoded header or payload segment into a JSON object, as required by steps 3 and 4 of
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-7.2">RFC7519 Section 7.2</a>.
+     * <ul>
+     * <li>The octets must be a strict UTF-8 encoding. Malformed or unmappable input is rejected instead of being replaced, and Jackson
+     * is not allowed to auto-detect UTF-16 or UTF-32.</li>
+     * <li>The text must be exactly one complete JSON object. Trailing content after the object, as well as the JSON literal
+     * {@code null}, is rejected.</li>
+     * </ul>
+     * The segment is expected to be validated as base64url without padding by the caller, see {@link CoreUtil#isValidBase64Url(String)}.
+     *
+     * @param segment the base64url encoded segment (header or payload)
+     * @return the decoded JSON object
+     * @throws IOException              if the octets are not valid UTF-8 or the text is not exactly one JSON object
+     * @throws IllegalArgumentException if the segment is not valid base64url
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-7.2">RFC7519 Section 7.2</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc7515/#section-2">RFC7515 Section 2</a>
+     */
     private static Map<String, Object> decodeObject(final String segment) throws IOException {
 
-        final Map<String, Object> decoded = OBJECT_READER.readValue(Base64.getUrlDecoder()
-                                                                          .decode(segment));
+        final byte[] decodedBytes = Base64.getUrlDecoder()
+                                          .decode(segment);
+        final String json = StandardCharsets.UTF_8.newDecoder()
+                                                  .onMalformedInput(CodingErrorAction.REPORT)
+                                                  .onUnmappableCharacter(CodingErrorAction.REPORT)
+                                                  .decode(ByteBuffer.wrap(decodedBytes))
+                                                  .toString();
+        final Map<String, Object> decoded = OBJECT_READER.readValue(json);
         if (decoded == null) { // the JSON literal "null" deserializes to null instead of failing
             throw new IOException("Segment is not a JSON object");
         }
