@@ -25,6 +25,7 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -124,6 +125,35 @@ class CoreUtilTest {
     void requestBuilderRejectsNullUri() {
 
         assertThrows(NullPointerException.class, () -> CoreUtil.requestBuilder(null));
+    }
+
+    // isValidBase64Url
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "ab", "e30", "AAAA", "-_8", "A_-9", "eyJhbGciOiJIUzI1NiJ9", "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"})
+    void isValidBase64UrlAcceptsUnpaddedBase64Url(final String value) {
+
+        assertTrue(CoreUtil.isValidBase64Url(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"e30=", "e30==", "=", "*", "a+b/", "a b", " ", "a\n", "e30\n", "äöü", "a.b"})
+    void isValidBase64UrlRejectsCharactersOutsideTheAlphabet(final String value) {
+
+        assertFalse(CoreUtil.isValidBase64Url(value));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"a", "abcde", "abcdefghi"})
+    void isValidBase64UrlRejectsLengthsThatAreOneModuloFour(final String value) {
+
+        assertFalse(CoreUtil.isValidBase64Url(value));
+    }
+
+    @Test
+    void isValidBase64UrlRejectsNull() {
+
+        assertFalse(CoreUtil.isValidBase64Url(null));
     }
 
     // createAccessToken

@@ -39,6 +39,7 @@ import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
  * Utility class providing shared HTTP, JSON, URL, and concurrency helpers for OAuth2 flows.
@@ -52,6 +53,8 @@ final public class CoreUtil {
      * Placeholder printed instead of secret values (tokens, secrets) in {@code toString()} output, so they do not leak into logs.
      */
     public static final String REDACTED = "[REDACTED]";
+
+    private static final Pattern BASE64_URL_PATTERN = Pattern.compile("^[A-Za-z0-9_-]*$");
 
     private static final ObjectMapper DEFAULT_OBJECT_MAPPER = createObjectMapper();
     /**
@@ -444,6 +447,36 @@ final public class CoreUtil {
     public static @NotNull String urlEncode(@NonNull final String value) {
 
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Checks whether the given string is a valid base64url encoding without padding, as defined in
+     * <a href="https://www.rfc-editor.org/info/rfc7515/#section-2">RFC7515 Section 2</a>
+     * (base64 with the URL- and filename-safe alphabet of
+     * <a href="https://www.rfc-editor.org/info/rfc4648/#section-5">RFC4648 Section 5</a> and all trailing {@code =} characters omitted).
+     * <p>
+     * Only the alphabet {@code A-Z a-z 0-9 - _} and the length are checked, whitespace and padding are rejected.
+     * This follows the restriction that no line breaks, whitespace or other additional characters are used when decoding, as required by
+     * <a href="https://www.rfc-editor.org/info/rfc7519/#section-7.2">RFC7519 Section 7.2</a> (step 3). Implementation notes on base64url without padding are given in
+     * <a href="https://www.rfc-editor.org/info/rfc7515/#appendix-C">RFC7515 Appendix C</a>.
+     * The empty string is valid because it is the encoding of the empty octet sequence, which is for example the signature of an unsecured JWT.
+     * A length of {@code 1} modulo {@code 4} can never be produced by an encoder and is rejected.
+     *
+     * @param value the string to check, may be {@code null}
+     * @return {@code true} if the value is valid unpadded base64url, {@code false} otherwise (including {@code null})
+     * @see <a href="https://www.rfc-editor.org/info/rfc7515/#section-2">RFC7515 Section 2</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc4648/#section-5">RFC4648 Section 5</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc7515/#appendix-C">RFC7515 Appendix C</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc7519/#section-7.2">RFC7519 Section 7.2</a>
+     */
+    @Contract(value = "null -> false", pure = true)
+    public static boolean isValidBase64Url(@Nullable final String value) {
+
+        if (value == null || value.length() % 4 == 1) {
+            return false;
+        }
+        return BASE64_URL_PATTERN.matcher(value)
+                                 .matches();
     }
 
 }
