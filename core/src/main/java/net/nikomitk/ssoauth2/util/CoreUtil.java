@@ -96,7 +96,8 @@ final public class CoreUtil {
     @Contract("-> new")
     public static @NotNull ObjectMapper createObjectMapper() {
 
-        return new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        return new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                                 .configure(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS, true);
     }
 
     /**

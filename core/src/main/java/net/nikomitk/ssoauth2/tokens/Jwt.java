@@ -9,6 +9,8 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.util.Base64;
@@ -315,14 +317,29 @@ public class Jwt extends RawToken {
 
     private static Optional<Instant> instantOf(final Object value) {
 
-        if (value instanceof final Number number) {
-            try {
-                return Optional.of(Instant.ofEpochSecond(number.longValue()));
-            } catch (final DateTimeException e) {
+        final BigDecimal seconds;
+        if (value instanceof final BigDecimal decimal) {
+            seconds = decimal;
+        } else if (value instanceof final Number number) {
+            seconds = new BigDecimal(number.toString());
+        } else {
+            return Optional.empty();
+        }
+
+        try {
+            if (seconds.precision() - seconds.scale() > 19) {
+                // more than 19 significant digits, which is too large to fit in a long
                 return Optional.empty();
             }
+            final BigDecimal whole = seconds.setScale(0, RoundingMode.FLOOR);
+            final long nanos = seconds.subtract(whole)
+                                      .movePointRight(9)
+                                      .setScale(0, RoundingMode.FLOOR)
+                                      .longValueExact();
+            return Optional.of(Instant.ofEpochSecond(whole.longValueExact(), nanos));
+        } catch (final ArithmeticException | DateTimeException e) {
+            return Optional.empty();
         }
-        return Optional.empty();
     }
 
     @Override

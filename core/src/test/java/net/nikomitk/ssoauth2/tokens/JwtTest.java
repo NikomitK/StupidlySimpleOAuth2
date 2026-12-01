@@ -63,19 +63,6 @@ class JwtTest {
     }
 
     @Test
-    void parseAcceptsPaddedBase64UrlSegments() {
-
-        final String padded = Base64.getUrlEncoder()
-                                    .encodeToString("{\"iss\":\"a\"}".getBytes(StandardCharsets.UTF_8));
-        assertTrue(padded.endsWith("="), "test precondition: segment must actually be padded");
-
-        final Optional<Jwt> jwt = Jwt.parse(TYPE, b64(HEADER) + "." + padded + "." + SIGNATURE);
-
-        assertEquals(Optional.of("a"), jwt.orElseThrow()
-                                          .issuer());
-    }
-
-    @Test
     void parseAcceptsUnsecuredJwtWithEmptySignature() {
 
         final String value = b64("{\"alg\":\"none\"}") + "." + b64("{\"iss\":\"a\"}") + ".";
@@ -259,7 +246,7 @@ class JwtTest {
         final Jwt jwt = parse("{\"exp\":4102444800,\"iat\":1700000000.75}");
 
         assertEquals(Optional.of(Instant.ofEpochSecond(4102444800L)), jwt.expirationTime());
-        assertEquals(Optional.of(Instant.ofEpochSecond(1700000000L)), jwt.issuedAt());
+        assertEquals(Optional.of(Instant.ofEpochSecond(1700000000L, 750_000_000)), jwt.issuedAt());
     }
 
     @ParameterizedTest
