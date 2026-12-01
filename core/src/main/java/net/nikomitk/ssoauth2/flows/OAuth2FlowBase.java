@@ -128,7 +128,7 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
         final OAuth2FlowState current = state;
         return scheduler.schedule(() -> { // maybe implement a handoff to a virtual thread, so this is not blocking the single thread of the scheduler
             synchronized (lock) {
-                if (state == current)
+                if (state == current) // NOPMD - identity on purpose: only expire the exact state instance this timer was scheduled for
                     transitionTo(next);
             }
         }, duration.toMillis(), TimeUnit.MILLISECONDS);
@@ -146,7 +146,7 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
                 return getAccessToken();
             } else {
                 throw new OAuth2FlowWrongStateException(getState().getClass()
-                                                                  .getSimpleName(), new String[]{"AuthorizedState"});
+                                                                  .getSimpleName(), "AuthorizedState");
             }
         }
     }

@@ -102,7 +102,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
             return awaitingAuthCode.getUserUri();
         } else {
             throw new OAuth2FlowWrongStateException(currentState.getClass()
-                                                                .getSimpleName(), new String[]{"AwaitingAuthCode"});
+                                                                .getSimpleName(), "AwaitingAuthCode");
 
         }
 
@@ -200,7 +200,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
 
             } else {
                 throw new OAuth2FlowWrongStateException(getState().getClass()
-                                                                  .getSimpleName(), new String[]{"AuthCodePresent"});
+                                                                  .getSimpleName(), "AuthCodePresent");
             }
         }
     }
@@ -245,7 +245,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
 
             } else {
                 throw new OAuth2FlowWrongStateException(getState().getClass()
-                                                                  .getSimpleName(), new String[]{"RefreshTokenPresent"});
+                                                                  .getSimpleName(), "RefreshTokenPresent");
             }
         }
         return this;
@@ -260,7 +260,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
             return authorizedState.getAccessToken();
         } else {
             throw new OAuth2FlowWrongStateException(currentState.getClass()
-                                                                .getSimpleName(), new String[]{"AuthorizedState"});
+                                                                .getSimpleName(), "AuthorizedState");
         }
 
     }
@@ -293,7 +293,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
 
             if (!(getState() instanceof Initial)) {
                 throw new OAuth2FlowWrongStateException(getState().getClass()
-                                                                  .getSimpleName(), new String[]{"Initial"});
+                                                                  .getSimpleName(), "Initial");
             }
 
             final HttpServer server;
@@ -342,8 +342,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
 
     private void redirectExchangeHandler(final HttpExchange exchange) throws IOException {
 
-        if (!exchange.getRequestMethod()
-                     .equals("GET")) {
+        if (!"GET".equals(exchange.getRequestMethod())) {
             CoreUtil.sendResponse(exchange, 405, "Method not allowed. You can now close this window.");
             return;
         }

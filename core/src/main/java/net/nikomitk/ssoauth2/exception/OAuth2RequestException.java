@@ -25,7 +25,7 @@ public class OAuth2RequestException extends RuntimeException {
      * The parsed standardized OAuth2 error response.
      */
     @Nullable
-    private final OAuth2ErrorResponse errorResponse;
+    private final OAuth2ErrorResponse errorResponse; // NOPMD - exceptions are not serialized by this library
 
     /**
      * Creates a new OAuth2RequestException with the given status code, response body, and parsed error response.

@@ -153,7 +153,7 @@ final public class CoreUtil {
 
             Desktop.getDesktop()
                    .browse(URI.create(url));
-        } else if (osName != null && osName.equals("Linux")) {
+        } else if ("Linux".equals(osName)) {
 
 
             Runtime.getRuntime()

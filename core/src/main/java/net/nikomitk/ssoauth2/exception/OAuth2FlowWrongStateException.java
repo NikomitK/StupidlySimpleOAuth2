@@ -11,7 +11,7 @@ public class OAuth2FlowWrongStateException extends RuntimeException {
      * @param currentState   the name of the current flow state
      * @param possibleStates the names of the states in which the operation would be allowed
      */
-    public OAuth2FlowWrongStateException(final String currentState, final String[] possibleStates) {
+    public OAuth2FlowWrongStateException(final String currentState, final String... possibleStates) {
 
         super(String.format("The current state is %s, but the possible states are %s", currentState, String.join(", ", possibleStates)));
     }
