@@ -32,7 +32,25 @@ public class Jwt extends RawToken {
 
     private static final ObjectMapper MAPPER = CoreUtil.createObjectMapper();
     private static final TypeReference<Map<String, Object>> JSON_OBJECT = new TypeReference<>() {};
-    private static final int MAX_LENGTH = 16 * 1024;
+    /**
+     * The maximum length of a compact serialization accepted by {@link #parse(String, String)}, in characters (64 KiB).
+     * <p>
+     * This limit is an <b>arbitrary library choice</b>. Neither
+     * <a href="https://www.rfc-editor.org/info/rfc7515/">RFC7515</a> nor
+     * <a href="https://www.rfc-editor.org/info/rfc7519/">RFC7519</a> defines a maximum size. It exists so that arbitrary token values,
+     * which are never trusted, cannot make the library base64-decode and JSON-parse unbounded input. The value was chosen with these
+     * sizes in mind:
+     * <ul>
+     * <li>Access tokens are sent in the {@code Authorization} header of every resource request, and many servers and proxies limit a
+     * whole request header block to about 8 KiB (e.g. nginx and Tomcat by default). A JWT used as access token therefore rarely
+     * exceeds a few KiB.</li>
+     * <li>ID tokens are not sent in headers and can be larger, for example with many group or role claims. Some providers replace
+     * oversized claims with a reference instead of embedding them.</li>
+     * <li>64 KiB leaves a generous margin over both cases, while the cost of decoding input of this size is still negligible.</li>
+     * </ul>
+     * Longer values are treated like any other value that is not a readable JWT: {@link #parse(String, String)} returns an empty result.
+     */
+    public static final int MAX_LENGTH = 64 * 1024;
 
     private final Map<String, Object> claims;
     private final Map<String, Object> headers;
@@ -71,6 +89,7 @@ public class Jwt extends RawToken {
      * This only performs the splitting, decoding and JSON structure checks (steps 1 to 5) of
      * <a href="https://www.rfc-editor.org/info/rfc7519/#section-7.2">RFC7519 Section 7.2</a>.
      * The signature and the claims are <b>not</b> validated.
+     * Values longer than {@link #MAX_LENGTH} characters are rejected without being decoded.
      * Values with five parts are encrypted JWTs
      * (<a href="https://www.rfc-editor.org/info/rfc7516/#section-7.1">RFC7516 Section 7.1</a>) and cannot be read, so they are rejected.
      *

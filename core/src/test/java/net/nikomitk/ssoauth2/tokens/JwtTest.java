@@ -122,7 +122,7 @@ class JwtTest {
     @Test
     void parseAcceptsValueOfExactlyTheLimit() {
 
-        final int limit = 16 * 1024;
+        final int limit = Jwt.MAX_LENGTH;
         String value = null;
         for (int size = 1; size < limit; size++) {
             final String candidate = jwt(HEADER, "{\"big\":\"" + "x".repeat(size) + "\"}");
@@ -140,7 +140,7 @@ class JwtTest {
     @Test
     void parseRejectsValuesLongerThanTheLimit() {
 
-        final String payload = "{\"big\":\"" + "x".repeat(16 * 1024) + "\"}";
+        final String payload = "{\"big\":\"" + "x".repeat(Jwt.MAX_LENGTH) + "\"}";
 
         assertEquals(Optional.empty(), Jwt.parse(TYPE, jwt(HEADER, payload)));
     }
