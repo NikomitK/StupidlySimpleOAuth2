@@ -1,8 +1,11 @@
 package net.nikomitk.ssoauth2.tokens;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NonNull;
 import net.nikomitk.ssoauth2.util.CoreUtil;
 import org.jetbrains.annotations.Contract;
@@ -34,6 +37,8 @@ public class Jwt extends RawToken {
 
     private static final ObjectMapper MAPPER = CoreUtil.createObjectMapper();
     private static final TypeReference<Map<String, Object>> JSON_OBJECT = new TypeReference<>() {};
+    private static final ObjectReader OBJECT_READER = MAPPER.readerFor(JSON_OBJECT)
+                                                            .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     /**
      * The maximum length of a compact serialization accepted by {@link #parse(String, String)}, in characters (64 KiB).
      * <p>
@@ -128,8 +133,8 @@ public class Jwt extends RawToken {
 
     private static Map<String, Object> decodeObject(final String segment) throws IOException {
 
-        final Map<String, Object> decoded = MAPPER.readValue(Base64.getUrlDecoder()
-                                                                   .decode(segment), JSON_OBJECT);
+        final Map<String, Object> decoded = OBJECT_READER.readValue(Base64.getUrlDecoder()
+                                                                          .decode(segment));
         if (decoded == null) { // the JSON literal "null" deserializes to null instead of failing
             throw new IOException("Segment is not a JSON object");
         }
