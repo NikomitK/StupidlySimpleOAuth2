@@ -90,6 +90,7 @@ public class Jwt extends RawToken {
      * <a href="https://www.rfc-editor.org/info/rfc7519/#section-7.2">RFC7519 Section 7.2</a>.
      * The signature and the claims are <b>not</b> validated.
      * Values longer than {@link #MAX_LENGTH} characters are rejected without being decoded.
+     * All three segments, including the signature, must be valid base64url without padding (see {@link CoreUtil#isValidBase64Url(String)}).
      * Values with five parts are encrypted JWTs
      * (<a href="https://www.rfc-editor.org/info/rfc7516/#section-7.1">RFC7516 Section 7.1</a>) and cannot be read, so they are rejected.
      *
@@ -108,6 +109,12 @@ public class Jwt extends RawToken {
         final String[] parts = value.split("\\.", -1);
         if (parts.length != 3) {
             return Optional.empty();
+        }
+        // all three segments must be base64url without padding, including the signature, which is not decoded here
+        for (final String part : parts) {
+            if (!CoreUtil.isValidBase64Url(part)) {
+                return Optional.empty();
+            }
         }
 
         try {
