@@ -1,7 +1,6 @@
-package net.nikomitk.ssoauth2.dto;
+package net.nikomitk.ssoauth2.tokens;
 
 import lombok.NonNull;
-import net.nikomitk.ssoauth2.tokens.RawToken;
 
 import java.util.Optional;
 

@@ -2,7 +2,6 @@ package net.nikomitk.ssoauth2.flows;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.NonNull;
-import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.dto.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInvalidTransitionException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
@@ -13,6 +12,7 @@ import net.nikomitk.ssoauth2.states.ExpiringState;
 import net.nikomitk.ssoauth2.states.OAuth2FlowState;
 import net.nikomitk.ssoauth2.states.RefreshableState;
 import net.nikomitk.ssoauth2.states.StatelessFlowState;
+import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.tokens.Token;
 import net.nikomitk.ssoauth2.util.CoreUtil;
 import net.nikomitk.ssoauth2.util.HttpFormBodyBuilder;

@@ -7,13 +7,14 @@ import com.sun.net.httpserver.HttpServer;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
-import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorResponse;
 import net.nikomitk.ssoauth2.dto.OAuth2FlowConfiguration;
-import net.nikomitk.ssoauth2.dto.OAuth2RefreshToken;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
 import net.nikomitk.ssoauth2.exception.OAuth2RequestException;
+import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
+import net.nikomitk.ssoauth2.tokens.OAuth2RefreshToken;
+
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

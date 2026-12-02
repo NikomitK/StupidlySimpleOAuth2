@@ -1,8 +1,9 @@
 package net.nikomitk.ssoauth2.flows.types;
 
-import net.nikomitk.ssoauth2.dto.OAuth2AccessToken;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+
+import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 
 import java.time.Instant;
 
