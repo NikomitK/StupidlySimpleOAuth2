@@ -113,6 +113,5 @@ Other than that, all actual code is hand-written.
 - RFC 8252 - OAuth 2.0 for Native Apps
 - RFC 8414 - OAuth 2.0 Authorization Server Metadata
 - RFC 8628 - OAuth 2.0 Device Authorization Grant
-- RFC 9207 - OAuth 2.0 Authorization Server Issuer Identification
 - RFC 9700 - Best Current Practice for OAuth 2.0 Security
 

@@ -34,4 +34,5 @@ Here are some of the things I have planned for the future of this library.
 - [ ] implement extensions
   - [ ] dpop (RFC9449)
   - [ ] resource indicators (RFC8707)
+  - [ ] authorization server issuer identification (RFC9207)
 
