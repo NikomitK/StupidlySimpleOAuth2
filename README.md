@@ -99,3 +99,20 @@ I use the assistance of an LLM for the following use cases:
 - Code review (Only as suggestions, sometimes they catch something I didn't)
 
 Other than that, all actual code is hand-written.
+
+## RFCs (currently) in scope
+
+- RFC 6749 - The OAuth 2.0 Authorization Framework
+- RFC 6750 - The OAuth 2.0 Authorization Framework: Bearer Token Usage
+- RFC 6819 - OAuth 2.0 Threat Model and Security Considerations
+- RFC 7009 - OAuth 2.0 Token Revocation
+- RFC 7515 - JSON Web Signature (JWS)
+- RFC 7516 - JSON Web Encryption (JWE)
+- RFC 7519 - JSON Web Token (JWT)
+- RFC 7636 - Proof Key for Code Exchange by OAuth Public Clients
+- RFC 8252 - OAuth 2.0 for Native Apps
+- RFC 8414 - OAuth 2.0 Authorization Server Metadata
+- RFC 8628 - OAuth 2.0 Device Authorization Grant
+- RFC 9207 - OAuth 2.0 Authorization Server Issuer Identification
+- RFC 9700 - Best Current Practice for OAuth 2.0 Security
+

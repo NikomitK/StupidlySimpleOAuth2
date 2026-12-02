@@ -33,3 +33,5 @@ Here are some of the things I have planned for the future of this library.
   - [ ] maybe test-containers (or similar) setup with real authorization server(s)
 - [ ] implement extensions
   - [ ] dpop (RFC9449)
+  - [ ] resource indicators (RFC8707)
+
