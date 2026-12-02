@@ -31,4 +31,5 @@ Here are some of the things I have planned for the future of this library.
   - [x] mutation testing
   - [ ] better coverage
   - [ ] maybe test-containers (or similar) setup with real authorization server(s)
-
+- [ ] implement extensions
+  - [ ] dpop (RFC9449)
