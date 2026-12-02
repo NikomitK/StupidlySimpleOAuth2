@@ -1,10 +1,11 @@
-package net.nikomitk.ssoauth2.dto;
+package net.nikomitk.ssoauth2.configuration;
 
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.experimental.Accessors;
 import lombok.experimental.SuperBuilder;
+import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.util.CoreUtil;
 import org.jetbrains.annotations.Nullable;
 

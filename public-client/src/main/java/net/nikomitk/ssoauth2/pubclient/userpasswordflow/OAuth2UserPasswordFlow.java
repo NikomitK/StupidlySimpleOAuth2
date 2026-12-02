@@ -1,7 +1,7 @@
 package net.nikomitk.ssoauth2.pubclient.userpasswordflow;
 
 import lombok.NonNull;
-import net.nikomitk.ssoauth2.dto.OAuth2FlowConfiguration;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;

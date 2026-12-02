@@ -2,8 +2,8 @@ package net.nikomitk.ssoauth2.pubclient.rfc;
 
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
-import net.nikomitk.ssoauth2.dto.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.StandardValidationException;
 import net.nikomitk.ssoauth2.pubclient.userpasswordflow.OAuth2UserPasswordFlow;

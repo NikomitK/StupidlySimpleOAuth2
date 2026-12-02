@@ -2,7 +2,7 @@ package net.nikomitk.ssoauth2.pubclient;
 
 import lombok.NonNull;
 import lombok.experimental.UtilityClass;
-import net.nikomitk.ssoauth2.dto.OAuth2FlowConfiguration;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.util.HttpFormBodyBuilder;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
