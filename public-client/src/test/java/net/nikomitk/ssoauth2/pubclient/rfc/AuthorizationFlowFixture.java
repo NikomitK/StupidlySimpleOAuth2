@@ -3,6 +3,7 @@ package net.nikomitk.ssoauth2.pubclient.rfc;
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
 import mockwebserver3.RecordedRequest;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowAdvancedConfiguration;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.pubclient.authcodeflow.AuthCodeFlowConfiguration;
 import net.nikomitk.ssoauth2.pubclient.authcodeflow.OAuth2AuthCodeFlow;
@@ -94,13 +95,17 @@ abstract class AuthorizationFlowFixture {
 
     Map<String, String> start(final OAuth2Endpoint endpoint, final PKCE pkce) {
 
+        final OAuth2FlowAdvancedConfiguration advancedConfiguration = OAuth2FlowAdvancedConfiguration.builder()
+                                                                                                     .httpClient(client)
+                                                                                                     .httpTimeout(Duration.ofSeconds(3))
+                                                                                                     .build();
+
         final var config = AuthCodeFlowConfiguration.builder()
                                                     .endpoint(endpoint)
                                                     .clientID(CLIENT_ID)
                                                     .pkce(pkce)
                                                     .scope("read write")
-                                                    .httpClient(client)
-                                                    .httpTimeout(Duration.ofSeconds(3))
+                                                    .advancedConfiguration(advancedConfiguration)
                                                     .authTimeout(Duration.ofSeconds(10))
                                                     .build();
         flow = new OAuth2AuthCodeFlow(config);

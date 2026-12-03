@@ -12,6 +12,8 @@ Here are some of the things I have planned for the future of this library.
     - [ ] decide if slf4j or java system logger
   - [x] user agent
   - [x] timeouts
+  - [ ] advanced configuration
+    - [ ] input validation
 - [ ] token revocation
   - [ ] automatically on reset()
   - [x] externally callable method in flow

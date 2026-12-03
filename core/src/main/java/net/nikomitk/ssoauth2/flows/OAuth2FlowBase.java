@@ -172,7 +172,8 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
 
         HttpResponse<String> response;
         try {
-            response = configuration.httpClient()
+            response = configuration.advancedConfiguration()
+                                    .httpClient()
                                     .send(request, BodyHandlers.ofString());
         } catch (IOException e) {
             return false;

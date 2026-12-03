@@ -169,14 +169,16 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
                                                        .addFormData("code_verifier", codeVerifier)
                                                        .build();
 
-                final HttpRequest request = requestBuilder(URI.create(this.configuration.endpoint()
+                final HttpRequest request = requestBuilder(URI.create(this.configuration
+                                                                                        .endpoint()
                                                                                         .getTokenEndpoint()), this.configuration).header("Content-Type", "application/x-www-form-urlencoded")
                                                                                                                                  .method("POST", HttpRequest.BodyPublishers.ofString(body))
                                                                                                                                  .build();
 
                 try {
 
-                    final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(configuration.httpClient(), request, objectMapper);
+                    final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(configuration.advancedConfiguration()
+                                                                                                 .httpClient(), request, objectMapper);
 
                     final OAuth2AccessToken accessToken = createAccessToken(tokenResponse);
                     final Optional<AuthCodeFlowState> refreshTokenPresent = createRefreshToken(tokenResponse).<AuthCodeFlowState>map(r -> new RefreshTokenPresent(r, accessToken));
@@ -222,7 +224,8 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
                 final HttpRequest request = PubClientUtil.prepareRefreshRequest(refreshTokenPresent.refreshToken()
                                                                                                    .value(), configuration);
                 try {
-                    final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(configuration.httpClient(), request, objectMapper);
+                    final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(configuration.advancedConfiguration()
+                                                                                                 .httpClient(), request, objectMapper);
 
 
                     // the server may rotate the refresh token; if it does not, the current one stays valid

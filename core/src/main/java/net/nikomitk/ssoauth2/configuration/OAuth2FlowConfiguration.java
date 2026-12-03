@@ -6,37 +6,42 @@ import lombok.NonNull;
 import lombok.experimental.Accessors;
 import lombok.experimental.SuperBuilder;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
-import net.nikomitk.ssoauth2.util.CoreUtil;
 import org.jetbrains.annotations.Nullable;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
 
 /**
- * Base configuration class for OAuth2 flows, holding common settings such as endpoint metadata, client ID, scope, and HTTP client options.
+ * Base configuration class for OAuth2 flows, holding common settings such as endpoint metadata, client ID and scope.
+ * Less commonly needed settings, such as the HTTP client, are available through {@link #advancedConfiguration()}.
  */
 @Accessors(fluent = true)
 @Getter
 @SuperBuilder
 public class OAuth2FlowConfiguration {
 
+    /**
+     * The metadata of the authorization server, containing the endpoints used by the flow.
+     */
     @NonNull
     private final OAuth2Endpoint endpoint;
+    /**
+     * The client identifier registered with the authorization server.
+     */
     @NonNull
     private final String clientID;
+    /**
+     * The space-separated scopes to request, or {@code null} to not send a scope.
+     */
     @Nullable
     private final String scope;
 
-    @Builder.Default
+    /**
+     * Advanced settings such as the HTTP client, {@code User-Agent} and HTTP timeout.
+     * <p>
+     * Defaults to an {@link OAuth2FlowAdvancedConfiguration} with all default values.
+     */
     @NonNull
-    private final HttpClient httpClient = CoreUtil.defaultHttpClient();
-
     @Builder.Default
-    @NonNull
-    private final String userAgent = CoreUtil.DEFAULT_USER_AGENT;
-
-    @Builder.Default
-    @NonNull
-    private final Duration httpTimeout = CoreUtil.DEFAULT_HTTP_TIMEOUT;
+    private final OAuth2FlowAdvancedConfiguration advancedConfiguration = OAuth2FlowAdvancedConfiguration.builder()
+                                                                                                         .build();
 
 }

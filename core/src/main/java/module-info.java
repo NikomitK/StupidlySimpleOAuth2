@@ -20,6 +20,7 @@ module net.nikomitk.ssoauth2 {
     exports net.nikomitk.ssoauth2.states;
     exports net.nikomitk.ssoauth2.flows.types;
     exports net.nikomitk.ssoauth2.tokens;
+    exports net.nikomitk.ssoauth2.configuration;
 
     opens net.nikomitk.ssoauth2.dto to com.fasterxml.jackson.databind;
 }

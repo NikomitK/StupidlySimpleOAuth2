@@ -122,7 +122,9 @@ final public class CoreUtil {
     @Contract("_, _ -> new")
     public static @NotNull HttpRequest.Builder requestBuilder(@NonNull final URI uri, @NonNull final OAuth2FlowConfiguration configuration) {
 
-        return requestBuilder(uri, configuration.httpTimeout(), configuration.userAgent());
+        return requestBuilder(uri, configuration.advancedConfiguration()
+                                                .httpTimeout(), configuration.advancedConfiguration()
+                                                                             .userAgent());
     }
 
     /**
