@@ -15,7 +15,6 @@ import net.nikomitk.ssoauth2.states.OAuth2FlowState;
 import net.nikomitk.ssoauth2.states.RefreshableState;
 import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.tokens.OAuth2RefreshToken;
-
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

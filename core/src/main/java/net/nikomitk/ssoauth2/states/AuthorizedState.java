@@ -1,9 +1,8 @@
 package net.nikomitk.ssoauth2.states;
 
+import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-
-import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 
 /**
  * Interface representing a state in the OAuth2 flow where the user has been authorized and an access token is available. This state allows retrieval of the access token.

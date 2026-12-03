@@ -2,7 +2,6 @@ package net.nikomitk.ssoauth2.dto;
 
 import net.nikomitk.ssoauth2.tokens.ExpiringToken;
 import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
-
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

@@ -6,7 +6,6 @@ import net.nikomitk.ssoauth2.states.OAuth2FlowState;
 import net.nikomitk.ssoauth2.states.RefreshableState;
 import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.tokens.OAuth2RefreshToken;
-
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;

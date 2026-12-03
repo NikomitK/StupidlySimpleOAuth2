@@ -4,7 +4,6 @@ import lombok.NonNull;
 import net.nikomitk.ssoauth2.states.AuthorizedState;
 import net.nikomitk.ssoauth2.states.OAuth2FlowState;
 import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
-
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;

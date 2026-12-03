@@ -1,9 +1,8 @@
 package net.nikomitk.ssoauth2.states;
 
+import net.nikomitk.ssoauth2.tokens.OAuth2RefreshToken;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-
-import net.nikomitk.ssoauth2.tokens.OAuth2RefreshToken;
 
 /**
  * Interface representing a state in the OAuth2 flow where a refresh token is available. This state allows retrieval of the refresh token.
