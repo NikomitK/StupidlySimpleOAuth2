@@ -50,4 +50,22 @@ public final class OAuth2FlowAdvancedConfiguration {
     @NonNull
     private final Duration httpTimeout = CoreUtil.DEFAULT_HTTP_TIMEOUT;
 
+
+    /**
+     * Allows {@code http://} URLs for the authorization server metadata (the well-known endpoint).
+     * <p>
+     * <b>Do not use this in production.</b>
+     * <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a> requires the metadata to be retrieved over TLS.
+     * Over plain HTTP an attacker can replace the metadata and redirect the flow to endpoints they control, for example to steal
+     * authorization codes or tokens. The setting is only meant for local development and tests against a server without TLS.
+     * <p>
+     * Defaults to {@code false}.
+     *
+     * @deprecated Marked as deprecated only to discourage its use, because it should not be used. It is not scheduled for removal.
+     * @see <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>
+     */
+    @Deprecated(forRemoval = false)
+    @Builder.Default
+    private final boolean allowPlainHttp = false;
+
 }

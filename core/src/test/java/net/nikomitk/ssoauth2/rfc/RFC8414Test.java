@@ -2,6 +2,7 @@ package net.nikomitk.ssoauth2.rfc;
 
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowAdvancedConfiguration;
 import net.nikomitk.ssoauth2.exception.OAuth2RequestException;
 import net.nikomitk.ssoauth2.util.CoreUtil;
 import org.junit.jupiter.api.AfterEach;
@@ -80,6 +81,13 @@ class RFC8414Test {
         return context;
     }
 
+    private OAuth2FlowAdvancedConfiguration advanced() {
+
+        return OAuth2FlowAdvancedConfiguration.builder()
+                                              .httpClient(client)
+                                              .build();
+    }
+
     private void publish(final String issuer, final int status) {
 
         final String body = """
@@ -98,8 +106,8 @@ class RFC8414Test {
         final String issuer = server.url("/tenant")
                                     .toString();
         publish(issuer, 200);
-        final var metadata = CoreUtil.queryWellKnownEndpoint(client, server.url(LOCATION)
-                                                                           .toString(), CoreUtil.createObjectMapper());
+        final var metadata = CoreUtil.queryWellKnownEndpoint(server.url(LOCATION)
+                                                                   .toString(), advanced(), CoreUtil.createObjectMapper());
         assertEquals(issuer, metadata.getIssuer());
         final var request = server.takeRequest(3, TimeUnit.SECONDS);
         assertNotNull(request);
@@ -113,8 +121,8 @@ class RFC8414Test {
 
         publish(server.url("/Tenant")
                       .toString(), 200);
-        assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(client, server.url(LOCATION)
-                                                                                                 .toString(), CoreUtil.createObjectMapper()));
+        assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(server.url(LOCATION)
+                                                                                         .toString(), advanced(), CoreUtil.createObjectMapper()));
         assertEquals(1, server.getRequestCount(), "The client must read the HTTPS response to compare issuer values");
     }
 
@@ -126,8 +134,8 @@ class RFC8414Test {
             cleartext.start();
             cleartext.enqueue(new MockResponse.Builder().body("{}")
                                                         .build());
-            assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(client, cleartext.url(LOCATION)
-                                                                                                        .toString(), CoreUtil.createObjectMapper()));
+            assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(cleartext.url(LOCATION)
+                                                                                                .toString(), advanced(), CoreUtil.createObjectMapper()));
             assertEquals(0, cleartext.getRequestCount());
         }
     }
@@ -138,8 +146,8 @@ class RFC8414Test {
 
         publish(server.url("/tenant")
                       .toString(), 503);
-        final var failure = assertThrows(OAuth2RequestException.class, () -> CoreUtil.queryWellKnownEndpoint(client, server.url(LOCATION)
-                                                                                                                           .toString(), CoreUtil.createObjectMapper()));
+        final var failure = assertThrows(OAuth2RequestException.class, () -> CoreUtil.queryWellKnownEndpoint(server.url(LOCATION)
+                                                                                                                   .toString(), advanced(), CoreUtil.createObjectMapper()));
         assertEquals(503, failure.getStatusCode());
     }
 

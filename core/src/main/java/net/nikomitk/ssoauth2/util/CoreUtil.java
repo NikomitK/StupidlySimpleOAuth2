@@ -7,11 +7,13 @@ import com.sun.net.httpserver.HttpServer;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowAdvancedConfiguration;
 import net.nikomitk.ssoauth2.configuration.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorResponse;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
 import net.nikomitk.ssoauth2.exception.OAuth2RequestException;
+import net.nikomitk.ssoauth2.exception.StandardValidationException;
 import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.tokens.OAuth2RefreshToken;
 import org.jetbrains.annotations.Contract;
@@ -262,24 +264,30 @@ final public class CoreUtil {
     /**
      * Creates an OAuth2Endpoint by querying an OAuth2 well-known discovery endpoint as described in
      * <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>.
+     * <p>
+     * The HTTP client, timeout and {@code User-Agent} of the given advanced configuration are used for the request. The metadata must be
+     * retrieved over TLS, so only {@code https://} URLs are accepted, unless
+     * {@link OAuth2FlowAdvancedConfiguration#allowPlainHttp()} is set. The scheme is checked before any request is sent.
      *
-     * @param client            the HTTP client to use
      * @param wellKnownEndpoint a valid URI to the well known endpoint
+     * @param configuration     the advanced configuration providing the HTTP client, timeout, User-Agent and the plain HTTP setting
      * @param objectMapper      the ObjectMapper to use
      * @return an initialized instance of OAuth2Endpoint
+     * @throws StandardValidationException if the URL is malformed or its scheme is not allowed
      * @see <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>
      */
     @Contract("_, _, _ -> new")
-    public static @NotNull OAuth2Endpoint queryWellKnownEndpoint(@NonNull final HttpClient client, @NonNull final String wellKnownEndpoint, @NonNull final ObjectMapper objectMapper) {
+    @SuppressWarnings("deprecation") // allowPlainHttp is discouraged for users, but evaluated here
+    public static @NotNull OAuth2Endpoint queryWellKnownEndpoint(@NonNull final String wellKnownEndpoint, @NonNull final OAuth2FlowAdvancedConfiguration configuration, @NonNull final ObjectMapper objectMapper) {
 
+        final URI uri = checkedWellKnownUri(wellKnownEndpoint, configuration.allowPlainHttp());
         try {
-            final HttpRequest request = requestBuilder(URI.create(wellKnownEndpoint), null, null)
-                                                                                                 .GET()
-                                                                                                 .build();
-            final var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            final HttpRequest request = requestBuilder(uri, configuration.httpTimeout(), configuration.userAgent()).GET()
+                                                                                                                   .build();
+            final var response = configuration.httpClient()
+                                              .send(request, HttpResponse.BodyHandlers.ofString());
             checkRequestException(response, objectMapper);
-            return objectMapper
-                               .readValue(response.body(), OAuth2Endpoint.class);
+            return objectMapper.readValue(response.body(), OAuth2Endpoint.class);
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         } catch (final InterruptedException e) {
@@ -291,16 +299,49 @@ final public class CoreUtil {
 
     /**
      * Creates an OAuth2Endpoint by querying an OAuth2 well-known discovery endpoint as described in
-     * <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>.
+     * <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>, using the default ObjectMapper.
      *
      * @param wellKnownEndpoint a valid URI to the well known endpoint
+     * @param configuration     the advanced configuration providing the HTTP client, timeout, User-Agent and the plain HTTP setting
      * @return an initialized instance of OAuth2Endpoint
+     * @throws IllegalArgumentException if the URL is malformed or its scheme is not allowed
+     * @see #queryWellKnownEndpoint(String, OAuth2FlowAdvancedConfiguration, ObjectMapper)
+     * @see <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>
+     */
+    @Contract("_, _ -> new")
+    public static @NotNull OAuth2Endpoint queryWellKnownEndpoint(@NonNull final String wellKnownEndpoint, @NonNull final OAuth2FlowAdvancedConfiguration configuration) {
+
+        return queryWellKnownEndpoint(wellKnownEndpoint, configuration, DEFAULT_OBJECT_MAPPER);
+    }
+
+    /**
+     * Creates an OAuth2Endpoint by querying an OAuth2 well-known discovery endpoint as described in
+     * <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>, using the default advanced configuration and
+     * ObjectMapper. Plain HTTP is not allowed, see {@link #queryWellKnownEndpoint(String, OAuth2FlowAdvancedConfiguration)} for customizing
+     * the request.
+     *
+     * @param wellKnownEndpoint a valid HTTPS URI to the well known endpoint
+     * @return an initialized instance of OAuth2Endpoint
+     * @throws StandardValidationException if the URL is malformed or does not use HTTPS
      * @see <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>
      */
     @Contract("_ -> new")
     public static @NotNull OAuth2Endpoint queryWellKnownEndpoint(@NonNull final String wellKnownEndpoint) {
 
-        return queryWellKnownEndpoint(defaultHttpClient(), wellKnownEndpoint, DEFAULT_OBJECT_MAPPER);
+        // created on demand: building it in a static initializer would make CoreUtil and the configuration depend on each other's initialization
+        return queryWellKnownEndpoint(wellKnownEndpoint, OAuth2FlowAdvancedConfiguration.builder()
+                                                                                        .build());
+    }
+
+    private static URI checkedWellKnownUri(final String wellKnownEndpoint, final boolean allowPlainHttp) {
+
+        final URI uri = URI.create(wellKnownEndpoint);
+        final boolean https = "https".equalsIgnoreCase(uri.getScheme());
+        final boolean http = "http".equalsIgnoreCase(uri.getScheme());
+        if (!https && !(allowPlainHttp && http)) {
+            throw new StandardValidationException(8414, "https://datatracker.ietf.org/doc/html/rfc8414#section-3", "The well-known endpoint must use HTTPS, but was: " + uri.getScheme());
+        }
+        return uri;
     }
 
     /**

@@ -4,9 +4,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
 import mockwebserver3.RecordedRequest;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowAdvancedConfiguration;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
 import net.nikomitk.ssoauth2.exception.OAuth2RequestException;
+import net.nikomitk.ssoauth2.exception.StandardValidationException;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,6 +67,14 @@ class CoreUtilHttpTest {
                      .toString();
     }
 
+    @SuppressWarnings("deprecation") // the mock server speaks plain HTTP
+    private static OAuth2FlowAdvancedConfiguration plainHttp() {
+
+        return OAuth2FlowAdvancedConfiguration.builder()
+                                              .allowPlainHttp(true)
+                                              .build();
+    }
+
     private HttpRequest tokenRequest() {
 
         return CoreUtil.requestBuilder(server.url("/token")
@@ -79,7 +90,7 @@ class CoreUtilHttpTest {
         server.enqueue(new MockResponse.Builder().body(WELL_KNOWN_JSON)
                                                  .build());
 
-        final OAuth2Endpoint endpoint = CoreUtil.queryWellKnownEndpoint(wellKnownUrl());
+        final OAuth2Endpoint endpoint = CoreUtil.queryWellKnownEndpoint(wellKnownUrl(), plainHttp());
 
         assertEquals("https://issuer.example", endpoint.getIssuer());
         assertEquals("https://issuer.example/authorize", endpoint.getAuthorizationEndpoint());
@@ -92,7 +103,7 @@ class CoreUtilHttpTest {
         server.enqueue(new MockResponse.Builder().body(WELL_KNOWN_JSON)
                                                  .build());
 
-        CoreUtil.queryWellKnownEndpoint(wellKnownUrl());
+        CoreUtil.queryWellKnownEndpoint(wellKnownUrl(), plainHttp());
 
         final RecordedRequest request = server.takeRequest();
         assertEquals("GET", request.getMethod());
@@ -108,7 +119,7 @@ class CoreUtilHttpTest {
         server.enqueue(new MockResponse.Builder().code(status)
                                                  .build());
 
-        final RuntimeException exception = assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(wellKnownUrl()));
+        final RuntimeException exception = assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(wellKnownUrl(), plainHttp()));
 
         assertTrue(exception.getMessage()
                             .contains(String.valueOf(status)));
@@ -120,7 +131,7 @@ class CoreUtilHttpTest {
         server.enqueue(new MockResponse.Builder().body("this is not json")
                                                  .build());
 
-        final RuntimeException exception = assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(wellKnownUrl()));
+        final RuntimeException exception = assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(wellKnownUrl(), plainHttp()));
 
         assertInstanceOf(JsonProcessingException.class, exception.getCause());
     }
@@ -131,7 +142,7 @@ class CoreUtilHttpTest {
         final String url = wellKnownUrl();
         server.close();
 
-        final RuntimeException exception = assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(url));
+        final RuntimeException exception = assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(url, plainHttp()));
 
         assertInstanceOf(IOException.class, exception.getCause());
     }
@@ -147,7 +158,7 @@ class CoreUtilHttpTest {
         Thread.currentThread()
               .interrupt();
         try {
-            final RuntimeException exception = assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(url));
+            final RuntimeException exception = assertThrows(RuntimeException.class, () -> CoreUtil.queryWellKnownEndpoint(url, plainHttp()));
 
             assertInstanceOf(InterruptedException.class, exception.getCause());
             assertTrue(Thread.currentThread()
@@ -158,12 +169,49 @@ class CoreUtilHttpTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"http://localhost/.well-known/openid-configuration", "HTTP://localhost/.well-known/openid-configuration", "ftp://localhost/x", "file:///etc/passwd", "localhost/x"})
+    void queryWellKnownEndpointRejectsNonHttpsUrlsWithoutSendingARequest(final String url) {
+
+        assertThrows(StandardValidationException.class, () -> CoreUtil.queryWellKnownEndpoint(url));
+        assertEquals(0, server.getRequestCount());
+    }
+
+    @Test
+    void queryWellKnownEndpointAllowsPlainHttpOnlyWhenConfigured() {
+
+        server.enqueue(new MockResponse.Builder().body(WELL_KNOWN_JSON)
+                                                 .build());
+
+        assertThrows(StandardValidationException.class, () -> CoreUtil.queryWellKnownEndpoint(wellKnownUrl()));
+        assertDoesNotThrow(() -> CoreUtil.queryWellKnownEndpoint(wellKnownUrl(), plainHttp()));
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void queryWellKnownEndpointUsesUserAgentOfTheAdvancedConfiguration() throws InterruptedException {
+
+        server.enqueue(new MockResponse.Builder().body(WELL_KNOWN_JSON)
+                                                 .build());
+        final var configuration = OAuth2FlowAdvancedConfiguration.builder()
+                                                                 .allowPlainHttp(true)
+                                                                 .userAgent("custom-agent/1.0")
+                                                                 .build();
+
+        CoreUtil.queryWellKnownEndpoint(wellKnownUrl(), configuration);
+
+        assertEquals("custom-agent/1.0", server.takeRequest()
+                                               .getHeaders()
+                                               .get("User-Agent"));
+    }
+
     @Test
     void queryWellKnownEndpointRejectsNullArguments() {
 
-        assertThrows(NullPointerException.class, () -> CoreUtil.queryWellKnownEndpoint(null, wellKnownUrl(), CoreUtil.createObjectMapper()));
-        assertThrows(NullPointerException.class, () -> CoreUtil.queryWellKnownEndpoint(CoreUtil.defaultHttpClient(), null, CoreUtil.createObjectMapper()));
-        assertThrows(NullPointerException.class, () -> CoreUtil.queryWellKnownEndpoint(CoreUtil.defaultHttpClient(), wellKnownUrl(), null));
+        final var configuration = plainHttp();
+        assertThrows(NullPointerException.class, () -> CoreUtil.queryWellKnownEndpoint(null, configuration, CoreUtil.createObjectMapper()));
+        assertThrows(NullPointerException.class, () -> CoreUtil.queryWellKnownEndpoint(wellKnownUrl(), null, CoreUtil.createObjectMapper()));
+        assertThrows(NullPointerException.class, () -> CoreUtil.queryWellKnownEndpoint(wellKnownUrl(), configuration, null));
     }
 
     @Test
