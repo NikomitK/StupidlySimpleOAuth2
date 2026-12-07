@@ -1,5 +1,20 @@
 # AGENTS.md — StupidlySimpleOAuth2
 
+## Git command restrictions
+
+Agents may use Git only to view diffs with `git diff` and to check or apply patch files to the working tree with `git apply <filename>` or an equivalent patch tool.
+
+- Keep patch application confined to working-tree files. With `git apply`, never use `--index`, `--cached`, `--3way`, or `--intent-to-add`.
+- Never change the staging area (Git index), commit history, refs, stashes, Git configuration, or other Git-managed state. This prohibits commands such as `git add`, `git stash`, `git restore`, `git reset`, `git commit`, and `git checkout`.
+- Apply these restrictions to scripts, aliases, hooks, and tools that invoke Git on your behalf. Leave all other Git operations to the user.
+
+## Publishing restrictions
+
+Agents must never publish, deploy, or upload project artifacts or releases to a remote repository, registry, or hosting service. Leave all publishing to the user.
+
+- Never run `mvn deploy` or an equivalent Maven wrapper command, regardless of the active Maven profile, command-line flags, or expected outcome. This also applies to direct deployment or publishing goals and lifecycle phases that invoke them.
+- Apply these restrictions to scripts, aliases, hooks, CI workflows, and other tools that can publish on your behalf.
+
 ## Project Overview
 
 StupidlySimpleOAuth2 (`net.nikomitk.ssoauth2`) is a lightweight, RFC-compliant Java 21 OAuth2 client library for locally installed applications. Its only runtime dependency outside the JDK is `FasterXML/jackson` (`jackson-databind`).
