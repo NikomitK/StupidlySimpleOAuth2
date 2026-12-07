@@ -102,6 +102,8 @@ Other than that, all actual code is hand-written.
 
 ## RFCs (currently) in scope
 
+Run `just download-rfcs` from the repository root to download the references listed in `RFCs/rfc-numbers.txt`. The recipe uses `curl` to save the RFC Editor's plain-text files in `RFCs/`.
+
 - RFC 6749 - The OAuth 2.0 Authorization Framework
 - RFC 6750 - The OAuth 2.0 Authorization Framework: Bearer Token Usage
 - RFC 6819 - OAuth 2.0 Threat Model and Security Considerations

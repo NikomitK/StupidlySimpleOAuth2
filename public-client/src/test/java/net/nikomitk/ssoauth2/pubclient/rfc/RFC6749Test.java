@@ -64,7 +64,13 @@ class RFC6749Test extends AuthorizationFlowFixture {
         assertEquals(CLIENT_ID, form.get("client_id"));
     }
 
-    /** RFC 6749 §6 */
+    /**
+     * RFC 6749 – §6
+     * <p>“The requested scope <strong>MUST NOT</strong> include any scope not originally granted by the resource owner,
+     * and if omitted is treated as equal to the scope originally granted by the resource owner.”</p>
+     * <p>The original grant contains only {@code read}, so the refresh request may omit {@code scope} or explicitly
+     * request {@code read}.</p>
+     */
     @Test
     void refreshScopeCannotExceedTheGrantReturnedAtIssuance() throws Exception {
 
