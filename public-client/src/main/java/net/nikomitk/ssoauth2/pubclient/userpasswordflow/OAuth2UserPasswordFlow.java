@@ -2,6 +2,7 @@ package net.nikomitk.ssoauth2.pubclient.userpasswordflow;
 
 import lombok.NonNull;
 import net.nikomitk.ssoauth2.configuration.OAuth2FlowConfiguration;
+import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
@@ -45,21 +46,38 @@ public class OAuth2UserPasswordFlow extends OAuth2FlowBase {
     private OAuth2AccessToken lastOAuth2TokenResponse;
 
     /**
-     * Creates an instance of the OAuth2 <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3">Resource Owner Password Credentials flow</a>. This <a href="https://www.rfc-editor.org/info/rfc9700/#section-2.4">should not be used</a> for production purposes.
+     * Creates an instance of the OAuth2 <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3">Resource Owner Password Credentials flow</a> with default settings. The authorization server metadata is queried from the
+     * given well-known endpoint, which must use HTTPS. This <a href="https://www.rfc-editor.org/info/rfc9700/#section-2.4">should not be used</a> for production purposes.
      * It is still implemented here for testing purposes and because some OAuth2 Authorization Server implementations (e.g. <a href="https://docs.goauthentik.io/add-secure-apps/providers/oauth2/machine_to_machine/">Authentik</a>) change the security assumptions by only allowing app passwords.
      *
      * @param wellKnownEndpoint the well-known-endpoint of your OAuth2 provider. Usually ends with /
      *                          .well-known/openid-configuration
      * @param clientID          the OAuth2 clientID of your public OAuth2 client
-     * @param scope             space separated strings, which should be requested from the OAuth2 provider. Example:
-     *                          "string1 string2 string3"
      * @param username          the username to use
      * @param password          the password to use
+     * @param scope             space separated strings, which should be requested from the OAuth2 provider. Example:
+     *                          "string1 string2 string3"
      */
     public OAuth2UserPasswordFlow(@NonNull final String wellKnownEndpoint, @NonNull final String clientID, @NonNull final String username, @NonNull final String password, @Nullable final String scope) {
 
+        this(CoreUtil.queryWellKnownEndpoint(wellKnownEndpoint), clientID, username, password, scope);
+    }
+
+    /**
+     * Creates an instance of the OAuth2 <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3">Resource Owner Password Credentials flow</a> with default settings, using already known authorization server metadata. This <a href="https://www.rfc-editor.org/info/rfc9700/#section-2.4">should not be used</a> for production purposes.
+     * It is still implemented here for testing purposes and because some OAuth2 Authorization Server implementations (e.g. <a href="https://docs.goauthentik.io/add-secure-apps/providers/oauth2/machine_to_machine/">Authentik</a>) change the security assumptions by only allowing app passwords.
+     *
+     * @param endpoint the metadata of your OAuth2 provider
+     * @param clientID the OAuth2 clientID of your public OAuth2 client
+     * @param username the username to use
+     * @param password the password to use
+     * @param scope    space separated strings, which should be requested from the OAuth2 provider. Example:
+     *                 "string1 string2 string3"
+     */
+    public OAuth2UserPasswordFlow(@NonNull final OAuth2Endpoint endpoint, @NonNull final String clientID, @NonNull final String username, @NonNull final String password, @Nullable final String scope) {
+
         this(OAuth2FlowConfiguration.builder()
-                                    .endpoint(CoreUtil.queryWellKnownEndpoint(wellKnownEndpoint))
+                                    .endpoint(endpoint)
                                     .clientID(clientID)
                                     .scope(scope)
                                     .build(), username, password);

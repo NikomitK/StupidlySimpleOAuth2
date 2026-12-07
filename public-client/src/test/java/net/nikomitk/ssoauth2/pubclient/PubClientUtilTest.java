@@ -49,7 +49,12 @@ class PubClientUtilTest {
 
         server.enqueue(new MockResponse.Builder().body("{}")
                                                  .build());
-        final AuthCodeFlowConfiguration config = new AuthCodeFlowConfiguration(createEndpoint(), "my-client", "openid profile", PKCE.S256);
+        final AuthCodeFlowConfiguration config = AuthCodeFlowConfiguration.builder()
+                                                                          .endpoint(createEndpoint())
+                                                                          .clientID("my-client")
+                                                                          .scope("openid profile")
+                                                                          .pkce(PKCE.S256)
+                                                                          .build();
 
         final HttpRequest request = PubClientUtil.prepareRefreshRequest("my-refresh-token", config);
         CoreUtil.defaultHttpClient()
@@ -73,7 +78,12 @@ class PubClientUtilTest {
 
         server.enqueue(new MockResponse.Builder().body("{}")
                                                  .build());
-        final AuthCodeFlowConfiguration config = new AuthCodeFlowConfiguration(createEndpoint(), "my-client", null, PKCE.S256);
+        final AuthCodeFlowConfiguration config = AuthCodeFlowConfiguration.builder()
+                                                                          .endpoint(createEndpoint())
+                                                                          .clientID("my-client")
+                                                                          .scope(null)
+                                                                          .pkce(PKCE.S256)
+                                                                          .build();
 
         final HttpRequest request = PubClientUtil.prepareRefreshRequest("my-refresh-token", config);
         CoreUtil.defaultHttpClient()

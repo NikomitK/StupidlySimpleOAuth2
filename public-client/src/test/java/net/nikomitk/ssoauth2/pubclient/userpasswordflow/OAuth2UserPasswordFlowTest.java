@@ -3,10 +3,14 @@ package net.nikomitk.ssoauth2.pubclient.userpasswordflow;
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
 import mockwebserver3.RecordedRequest;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowAdvancedConfiguration;
+import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
 import net.nikomitk.ssoauth2.exception.OAuth2RequestException;
+import net.nikomitk.ssoauth2.exception.StandardValidationException;
 import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
+import net.nikomitk.ssoauth2.util.CoreUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +45,13 @@ class OAuth2UserPasswordFlowTest {
         server.close();
     }
 
+    private static OAuth2FlowAdvancedConfiguration plainHttp() {
+
+        return OAuth2FlowAdvancedConfiguration.builder()
+                                              .allowPlainHttp(true)
+                                              .build();
+    }
+
     private void enqueueWellKnown() {
 
         final String wellKnownJson = """
@@ -57,10 +68,10 @@ class OAuth2UserPasswordFlowTest {
     private OAuth2UserPasswordFlow createFlow(final String scope) throws InterruptedException {
 
         enqueueWellKnown();
-        final OAuth2UserPasswordFlow flow = new OAuth2UserPasswordFlow(server.url("/.well-known/openid-configuration")
-                                                                             .toString(), "my-client", "alice", "secret123", scope);
+        final OAuth2Endpoint endpoint = CoreUtil.queryWellKnownEndpoint(server.url("/.well-known/openid-configuration")
+                                                                              .toString(), plainHttp());
         server.takeRequest(); // consume well-known request
-        return flow;
+        return new OAuth2UserPasswordFlow(endpoint, "my-client", "alice", "secret123", scope);
     }
 
     @Test
@@ -80,18 +91,27 @@ class OAuth2UserPasswordFlowTest {
     }
 
     @Test
-    void constructorRejectsNullRequiredArguments() {
+    void constructorRejectsNullRequiredArguments() throws InterruptedException {
 
         enqueueWellKnown();
-        enqueueWellKnown();
-        enqueueWellKnown();
-        final String wellKnownUrl = server.url("/.well-known/openid-configuration")
-                                          .toString();
+        final OAuth2Endpoint endpoint = CoreUtil.queryWellKnownEndpoint(server.url("/.well-known/openid-configuration")
+                                                                              .toString(), plainHttp());
 
-        assertThrows(NullPointerException.class, () -> new OAuth2UserPasswordFlow(null, "my-client", "alice", "secret123", "openid"));
-        assertThrows(NullPointerException.class, () -> new OAuth2UserPasswordFlow(wellKnownUrl, null, "alice", "secret123", "openid"));
-        assertThrows(NullPointerException.class, () -> new OAuth2UserPasswordFlow(wellKnownUrl, "my-client", null, "secret123", "openid"));
-        assertThrows(NullPointerException.class, () -> new OAuth2UserPasswordFlow(wellKnownUrl, "my-client", "alice", null, "openid"));
+        assertThrows(NullPointerException.class, () -> new OAuth2UserPasswordFlow((String) null, "my-client", "alice", "secret123", "openid"));
+        assertThrows(NullPointerException.class, () -> new OAuth2UserPasswordFlow((OAuth2Endpoint) null, "my-client", "alice", "secret123", "openid"));
+        assertThrows(NullPointerException.class, () -> new OAuth2UserPasswordFlow(endpoint, null, "alice", "secret123", "openid"));
+        assertThrows(NullPointerException.class, () -> new OAuth2UserPasswordFlow(endpoint, "my-client", null, "secret123", "openid"));
+        assertThrows(NullPointerException.class, () -> new OAuth2UserPasswordFlow(endpoint, "my-client", "alice", null, "openid"));
+    }
+
+    @Test
+    void wellKnownConstructorRejectsPlainHttp() {
+
+        final String url = server.url("/.well-known/openid-configuration")
+                                 .toString();
+
+        assertThrows(StandardValidationException.class, () -> new OAuth2UserPasswordFlow(url, "my-client", "alice", "secret123", "openid"));
+        assertEquals(0, server.getRequestCount());
     }
 
     @Test

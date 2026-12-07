@@ -3,6 +3,7 @@ package net.nikomitk.ssoauth2.pubclient.authcodeflow;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import lombok.NonNull;
+import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorCode;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorResponse;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
@@ -54,7 +55,9 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
     private final Object lock;
 
     /**
-     * Create a new Instance of the OAuth2AuthCodeFlow.
+     * Create a new Instance of the OAuth2AuthCodeFlow with default settings. The authorization server metadata is queried from the
+     * given well-known endpoint, which must use HTTPS, as described in
+     * <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>.
      *
      * @param wellKnownEndpoint the well-known-endpoint of your OAuth2 provider. Usually ends with /
      *                          .well-known/openid-configuration
@@ -62,14 +65,34 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
      * @param scope             space separated strings, which should be requested from the OAuth2 provider. Example:
      *                          "string1 string2 string3"
      * @param pkce              the {@link PKCE} instance to use for the OAuth2 flow.
+     * @see <a href="https://www.rfc-editor.org/info/rfc8414/#section-3">RFC8414 Section 3</a>
      */
     public OAuth2AuthCodeFlow(@NonNull final String wellKnownEndpoint, @NonNull final String clientID, @Nullable final String scope, @NonNull final PKCE pkce) {
 
-        this(new AuthCodeFlowConfiguration(wellKnownEndpoint, clientID, scope, pkce));
+        this(CoreUtil.queryWellKnownEndpoint(wellKnownEndpoint), clientID, scope, pkce);
     }
 
     /**
-     * Create a new Instance of the OAuth2AuthCodeFlow.
+     * Create a new Instance of the OAuth2AuthCodeFlow with default settings, using already known authorization server metadata.
+     *
+     * @param endpoint the metadata of your OAuth2 provider
+     * @param clientID the OAuth2 clientID of your public OAuth2 client
+     * @param scope    space separated strings, which should be requested from the OAuth2 provider. Example:
+     *                 "string1 string2 string3"
+     * @param pkce     the {@link PKCE} instance to use for the OAuth2 flow.
+     */
+    public OAuth2AuthCodeFlow(@NonNull final OAuth2Endpoint endpoint, @NonNull final String clientID, @Nullable final String scope, @NonNull final PKCE pkce) {
+
+        this(AuthCodeFlowConfiguration.builder()
+                                      .endpoint(endpoint)
+                                      .clientID(clientID)
+                                      .scope(scope)
+                                      .pkce(pkce)
+                                      .build());
+    }
+
+    /**
+     * Create a new Instance of the OAuth2AuthCodeFlow with custom settings, for example advanced HTTP settings.
      *
      * @param configuration an initialized configuration object
      */

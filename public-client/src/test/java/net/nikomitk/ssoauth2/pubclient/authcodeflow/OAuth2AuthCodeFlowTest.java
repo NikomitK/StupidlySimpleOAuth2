@@ -8,6 +8,7 @@ import net.nikomitk.ssoauth2.dto.OAuth2ErrorCode;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
 import net.nikomitk.ssoauth2.exception.OAuth2RequestException;
+import net.nikomitk.ssoauth2.exception.StandardValidationException;
 import net.nikomitk.ssoauth2.security.PKCE;
 import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.util.CoreUtil;
@@ -47,7 +48,12 @@ class OAuth2AuthCodeFlowTest {
                                                                                            .toString(), server.url("/token")
                                                                                                               .toString(), null, server.url("/revoke")
                                                                                                                                        .toString(), null, null, null, null, null, null, null, null);
-        final AuthCodeFlowConfiguration config = new AuthCodeFlowConfiguration(endpoint, "test-client", "openid profile", PKCE.S256);
+        final AuthCodeFlowConfiguration config = AuthCodeFlowConfiguration.builder()
+                                                                          .endpoint(endpoint)
+                                                                          .clientID("test-client")
+                                                                          .scope("openid profile")
+                                                                          .pkce(PKCE.S256)
+                                                                          .build();
         flow = new OAuth2AuthCodeFlow(config);
     }
 
@@ -58,6 +64,33 @@ class OAuth2AuthCodeFlowTest {
             flow.reset();
         }
         server.close();
+    }
+
+    @Test
+    void endpointConstructorBuildsAFlowWithDefaultSettings() {
+
+        final OAuth2Endpoint endpoint = new OAuth2Endpoint("https://issuer.example", server.url("/authorize")
+                                                                                           .toString(), server.url("/token")
+                                                                                                              .toString(), null, null, null, null, null, null, null, null, null, null);
+        final OAuth2AuthCodeFlow endpointFlow = new OAuth2AuthCodeFlow(endpoint, "other-client", "openid", PKCE.S256);
+        try {
+            endpointFlow.startFlow();
+
+            assertTrue(endpointFlow.getAuthUri()
+                                   .contains("client_id=other-client"));
+        } finally {
+            endpointFlow.reset();
+        }
+    }
+
+    @Test
+    void wellKnownConstructorRejectsPlainHttpWithoutSendingARequest() {
+
+        final String url = server.url("/.well-known/openid-configuration")
+                                 .toString();
+
+        assertThrows(StandardValidationException.class, () -> new OAuth2AuthCodeFlow(url, "client", "openid", PKCE.S256));
+        assertEquals(0, server.getRequestCount());
     }
 
     private HttpResponse<String> sendRedirectCallback(final String redirectUri, final String query) throws Exception {
