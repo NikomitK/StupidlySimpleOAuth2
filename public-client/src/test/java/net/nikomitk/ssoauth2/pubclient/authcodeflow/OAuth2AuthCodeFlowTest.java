@@ -354,8 +354,8 @@ class OAuth2AuthCodeFlowTest {
         assertTrue(flow.revokeTokens());
         final RecordedRequest revokeRequest = server.takeRequest();
         assertEquals("/revoke", revokeRequest.getTarget());
-        assertEquals(Map.of("token", "only-access", "token_type_hint", "access_token"), parseFormBody(revokeRequest.getBody()
-                                                                                                                   .utf8()));
+        assertEquals(Map.of("token", "only-access", "token_type_hint", "access_token", "client_id", "test-client"), parseFormBody(revokeRequest.getBody()
+                                                                                                                                               .utf8()));
     }
 
     @Test
@@ -391,14 +391,14 @@ class OAuth2AuthCodeFlowTest {
         final RecordedRequest revokeRefreshRequest = server.takeRequest();
         assertEquals("POST", revokeRefreshRequest.getMethod());
         assertEquals("/revoke", revokeRefreshRequest.getTarget());
-        assertEquals(Map.of("token", "refresh-1", "token_type_hint", "refresh_token"), parseFormBody(revokeRefreshRequest.getBody()
-                                                                                                                         .utf8()));
+        assertEquals(Map.of("token", "refresh-1", "token_type_hint", "refresh_token", "client_id", "test-client"), parseFormBody(revokeRefreshRequest.getBody()
+                                                                                                                                                     .utf8()));
 
         final RecordedRequest revokeAccessRequest = server.takeRequest();
         assertEquals("POST", revokeAccessRequest.getMethod());
         assertEquals("/revoke", revokeAccessRequest.getTarget());
-        assertEquals(Map.of("token", "access-1", "token_type_hint", "access_token"), parseFormBody(revokeAccessRequest.getBody()
-                                                                                                                      .utf8()));
+        assertEquals(Map.of("token", "access-1", "token_type_hint", "access_token", "client_id", "test-client"), parseFormBody(revokeAccessRequest.getBody()
+                                                                                                                                                  .utf8()));
 
         server.enqueue(new MockResponse.Builder().code(200)
                                                  .build());

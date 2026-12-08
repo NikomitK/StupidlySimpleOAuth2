@@ -193,7 +193,7 @@ class OAuth2FlowBaseTest {
                                                                  .get("Content-Type"));
         final Map<String, String> form = parseFormBody(request.getBody()
                                                               .utf8());
-        assertEquals(Map.of("token", "access-123", "token_type_hint", "access_token"), form);
+        assertEquals(Map.of("token", "access-123", "token_type_hint", "access_token", "client_id", "test-client"), form);
     }
 
     @Test
@@ -217,8 +217,8 @@ class OAuth2FlowBaseTest {
         assertTrue(flow.revokeTokens());
 
         final RecordedRequest request = server.takeRequest();
-        assertEquals(Map.of("token", "access-123"), parseFormBody(request.getBody()
-                                                                         .utf8()));
+        assertEquals(Map.of("token", "access-123", "client_id", "test-client"), parseFormBody(request.getBody()
+                                                                                                     .utf8()));
     }
 
     @Test
@@ -241,16 +241,16 @@ class OAuth2FlowBaseTest {
         assertEquals("/revoke", refreshRequest.getTarget());
         assertEquals("application/x-www-form-urlencoded", refreshRequest.getHeaders()
                                                                         .get("Content-Type"));
-        assertEquals(Map.of("token", "refresh-123", "token_type_hint", "refresh_token"), parseFormBody(refreshRequest.getBody()
-                                                                                                                     .utf8()));
+        assertEquals(Map.of("token", "refresh-123", "token_type_hint", "refresh_token", "client_id", "test-client"), parseFormBody(refreshRequest.getBody()
+                                                                                                                                                 .utf8()));
 
         final RecordedRequest accessRequest = server.takeRequest();
         assertEquals("POST", accessRequest.getMethod());
         assertEquals("/revoke", accessRequest.getTarget());
         assertEquals("application/x-www-form-urlencoded", accessRequest.getHeaders()
                                                                        .get("Content-Type"));
-        assertEquals(Map.of("token", "access-123", "token_type_hint", "access_token"), parseFormBody(accessRequest.getBody()
-                                                                                                                  .utf8()));
+        assertEquals(Map.of("token", "access-123", "token_type_hint", "access_token", "client_id", "test-client"), parseFormBody(accessRequest.getBody()
+                                                                                                                                              .utf8()));
     }
 
     @Test

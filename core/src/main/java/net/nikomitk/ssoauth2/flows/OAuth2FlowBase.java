@@ -160,6 +160,7 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
 
         final String body = HttpFormBodyBuilder.newBuilder()
                                                .addFormData("token", token.value())
+                                               .addFormData("client_id", configuration.clientID())
                                                .addNullableFormData("token_type_hint", token.tokenTypeHint()
                                                                                             .orElse(null))
                                                .build();

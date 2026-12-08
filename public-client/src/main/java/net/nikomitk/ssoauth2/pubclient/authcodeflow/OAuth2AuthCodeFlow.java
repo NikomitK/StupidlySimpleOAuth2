@@ -375,6 +375,13 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
         synchronized (lock) {
             if (getState() instanceof final AwaitingAuthCode awaitingAuthCode) {
 
+                if (!URI.create(awaitingAuthCode.getRedirectUri())
+                        .getPath()
+                        .equals(exchange.getRequestURI()
+                                        .getPath())) {
+                    CoreUtil.sendResponse(exchange, 400, "Path not allowed. You can now close this window.");
+                    return;
+                }
                 final String code = UrlUtils.getQueryParameter(exchange, "code");
                 final String stateParam = UrlUtils.getQueryParameter(exchange, "state");
 
