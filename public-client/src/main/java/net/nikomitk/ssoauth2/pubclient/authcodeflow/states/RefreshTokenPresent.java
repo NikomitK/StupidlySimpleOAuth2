@@ -8,12 +8,14 @@ import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.tokens.OAuth2RefreshToken;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Set;
 
 public record RefreshTokenPresent(@NonNull OAuth2RefreshToken refreshToken,
-        @NonNull OAuth2AccessToken accessToken) implements AuthCodeFlowState, AuthorizedState, RefreshableState {
+        @NonNull OAuth2AccessToken accessToken,
+        @Nullable String grantedScope) implements AuthCodeFlowState, AuthorizedState, RefreshableState {
 
     @Override
     @Contract(pure = true)

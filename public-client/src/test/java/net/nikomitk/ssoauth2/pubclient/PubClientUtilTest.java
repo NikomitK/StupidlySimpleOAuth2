@@ -5,7 +5,10 @@ import mockwebserver3.MockWebServer;
 import mockwebserver3.RecordedRequest;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.pubclient.authcodeflow.AuthCodeFlowConfiguration;
+import net.nikomitk.ssoauth2.pubclient.authcodeflow.states.RefreshTokenPresent;
 import net.nikomitk.ssoauth2.security.PKCE;
+import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
+import net.nikomitk.ssoauth2.tokens.OAuth2RefreshToken;
 import net.nikomitk.ssoauth2.util.CoreUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -56,7 +60,7 @@ class PubClientUtilTest {
                                                                           .pkce(PKCE.S256)
                                                                           .build();
 
-        final HttpRequest request = PubClientUtil.prepareRefreshRequest("my-refresh-token", config);
+        final HttpRequest request = PubClientUtil.prepareRefreshRequest(new RefreshTokenPresent(new OAuth2RefreshToken("my-refresh-token"), new OAuth2AccessToken("access", Instant.MAX), "openid profile"), config);
         CoreUtil.defaultHttpClient()
                 .send(request, HttpResponse.BodyHandlers.ofString());
 
@@ -85,7 +89,7 @@ class PubClientUtilTest {
                                                                           .pkce(PKCE.S256)
                                                                           .build();
 
-        final HttpRequest request = PubClientUtil.prepareRefreshRequest("my-refresh-token", config);
+        final HttpRequest request = PubClientUtil.prepareRefreshRequest(new RefreshTokenPresent(new OAuth2RefreshToken("my-refresh-token"), new OAuth2AccessToken("access", Instant.MAX), null), config);
         CoreUtil.defaultHttpClient()
                 .send(request, HttpResponse.BodyHandlers.ofString());
 

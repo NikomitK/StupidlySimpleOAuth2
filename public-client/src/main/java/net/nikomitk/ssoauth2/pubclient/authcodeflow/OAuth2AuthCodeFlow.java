@@ -204,7 +204,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
                                                                                                  .httpClient(), request, objectMapper);
 
                     final OAuth2AccessToken accessToken = createAccessToken(tokenResponse);
-                    final Optional<AuthCodeFlowState> refreshTokenPresent = createRefreshToken(tokenResponse).<AuthCodeFlowState>map(r -> new RefreshTokenPresent(r, accessToken));
+                    final Optional<AuthCodeFlowState> refreshTokenPresent = createRefreshToken(tokenResponse).<AuthCodeFlowState>map(r -> new RefreshTokenPresent(r, accessToken, tokenResponse.scope()));
                     final AuthCodeFlowState newState = refreshTokenPresent.orElseGet(() -> new AccessTokenPresent(accessToken));
 
                     transitionTo(newState);
@@ -244,8 +244,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
         synchronized (lock) {
             if (getState() instanceof final RefreshTokenPresent refreshTokenPresent) {
 
-                final HttpRequest request = PubClientUtil.prepareRefreshRequest(refreshTokenPresent.refreshToken()
-                                                                                                   .value(), configuration);
+                final HttpRequest request = PubClientUtil.prepareRefreshRequest(refreshTokenPresent, configuration);
                 try {
                     final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(configuration.advancedConfiguration()
                                                                                                  .httpClient(), request, objectMapper);
@@ -255,7 +254,10 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
                     final OAuth2RefreshToken refreshToken = CoreUtil.createRefreshToken(tokenResponse)
                                                                     .orElse(refreshTokenPresent.refreshToken());
 
-                    transitionTo(new RefreshTokenPresent(refreshToken, CoreUtil.createAccessToken(tokenResponse)));
+                    // an omitted scope means the grant is identical to the scope requested, which was the previously granted one
+                    final String grantedScope = tokenResponse.scope() != null ? tokenResponse.scope() : refreshTokenPresent.grantedScope();
+
+                    transitionTo(new RefreshTokenPresent(refreshToken, CoreUtil.createAccessToken(tokenResponse), grantedScope));
 
                 } catch (final IOException e) {
                     throw new UncheckedIOException(e);

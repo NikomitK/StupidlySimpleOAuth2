@@ -161,7 +161,7 @@ class CoreUtilTest {
     @Test
     void createAccessTokenIsValidUntilReceivedAtPlusExpiresIn() {
 
-        final OAuth2TokenResponse response = new OAuth2TokenResponse("access", "Bearer", 3600, "refresh");
+        final OAuth2TokenResponse response = new OAuth2TokenResponse("access", "Bearer", 3600, "refresh", null);
 
         final OAuth2AccessToken token = CoreUtil.createAccessToken(response);
 
@@ -174,7 +174,7 @@ class CoreUtilTest {
     @ValueSource(ints = {0, -1})
     void createAccessTokenIsAlreadyExpiredWhenExpiresInIsNotPositive(final int expiresIn) {
 
-        final OAuth2TokenResponse response = new OAuth2TokenResponse("access", "Bearer", expiresIn, "refresh");
+        final OAuth2TokenResponse response = new OAuth2TokenResponse("access", "Bearer", expiresIn, "refresh", null);
 
         final OAuth2AccessToken token = CoreUtil.createAccessToken(response);
 
@@ -186,7 +186,7 @@ class CoreUtilTest {
     @Test
     void createAccessTokenUsesInstantMaxWhenExpiresInIsNull() {
 
-        final OAuth2TokenResponse response = new OAuth2TokenResponse("access", "Bearer", null, "refresh");
+        final OAuth2TokenResponse response = new OAuth2TokenResponse("access", "Bearer", null, "refresh", null);
 
         assertEquals(Instant.MAX, CoreUtil.createAccessToken(response)
                                           .expiresAt());

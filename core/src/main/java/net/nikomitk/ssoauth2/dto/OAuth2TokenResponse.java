@@ -26,6 +26,7 @@ public record OAuth2TokenResponse(
         @JsonProperty("token_type") @NonNull String tokenType,
         @JsonProperty("expires_in") @Nullable Integer expiresIn,
         @JsonProperty("refresh_token") @Nullable String refreshToken,
+        @JsonProperty("scope") @Nullable String scope,
         // set when Jackson creates the instance, i.e. when the response is parsed
         @JsonIgnore @NotNull Instant receivedAt) {
 
@@ -47,9 +48,9 @@ public record OAuth2TokenResponse(
      * @param expiresIn    the lifetime in seconds of the access token, {@code null} if the server omitted it
      * @param refreshToken the refresh token, which can be used to obtain new access tokens
      */
-    public OAuth2TokenResponse(@NonNull String accessToken, @NonNull String tokenType, @Nullable Integer expiresIn, @Nullable String refreshToken) {
+    public OAuth2TokenResponse(@NonNull String accessToken, @NonNull String tokenType, @Nullable Integer expiresIn, @Nullable String refreshToken, @Nullable String scope) {
 
-        this(accessToken, tokenType, expiresIn, refreshToken, Instant.now());
+        this(accessToken, tokenType, expiresIn, refreshToken, scope, Instant.now());
     }
 
 }

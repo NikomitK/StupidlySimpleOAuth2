@@ -71,6 +71,12 @@ class OAuth2FlowBaseTest {
             OAuth2RefreshToken refreshToken) implements RefreshableState {
 
         @Override
+        public String grantedScope() {
+
+            return null;
+        }
+
+        @Override
         public @NotNull OAuth2AccessToken getAccessToken() {
 
             return accessToken;
