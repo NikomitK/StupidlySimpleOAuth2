@@ -4,6 +4,7 @@ import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
 import mockwebserver3.RecordedRequest;
 import net.nikomitk.ssoauth2.configuration.OAuth2FlowAdvancedConfiguration;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
@@ -71,7 +72,29 @@ class OAuth2UserPasswordFlowTest {
         final OAuth2Endpoint endpoint = CoreUtil.queryWellKnownEndpoint(server.url("/.well-known/openid-configuration")
                                                                               .toString(), plainHttp());
         server.takeRequest(); // consume well-known request
-        return new OAuth2UserPasswordFlow(endpoint, "my-client", "alice", "secret123", scope);
+        // The mock server speaks plain HTTP, so these flows have to opt in explicitly.
+        return new OAuth2UserPasswordFlow(OAuth2FlowConfiguration.builder()
+                                                                 .endpoint(endpoint)
+                                                                 .clientID("my-client")
+                                                                 .scope(scope)
+                                                                 .advancedConfiguration(plainHttp())
+                                                                 .build(), "alice", "secret123");
+    }
+
+    @Test
+    void startFlowRejectsAPlainHttpTokenEndpointByDefault() throws InterruptedException {
+
+        enqueueWellKnown();
+        final OAuth2Endpoint endpoint = CoreUtil.queryWellKnownEndpoint(server.url("/.well-known/openid-configuration")
+                                                                              .toString(), plainHttp());
+        server.takeRequest(); // consume well-known request
+
+        final OAuth2UserPasswordFlow flow = new OAuth2UserPasswordFlow(endpoint, "my-client", "alice", "secret123", "openid");
+
+        final int requestsBefore = server.getRequestCount();
+
+        assertThrows(StandardValidationException.class, flow::startFlow);
+        assertEquals(requestsBefore, server.getRequestCount());
     }
 
     @Test

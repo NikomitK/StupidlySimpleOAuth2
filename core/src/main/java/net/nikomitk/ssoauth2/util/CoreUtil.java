@@ -523,4 +523,40 @@ final public class CoreUtil {
                                  .matches();
     }
 
+    /**
+     * Checks whether the given URI string uses the {@code https} scheme. The scheme is compared case-insensitively, as
+     * required by <a href="https://www.rfc-editor.org/info/rfc3986/#section-3.1">RFC3986 Section 3.1</a>.
+     * This is used to make sure that credentials and tokens are not transmitted in the clear, see
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-10.8">RFC6749 Section 10.8</a>.
+     *
+     * @param uri the URI to check
+     * @return {@code true} if the scheme is {@code https}, {@code false} otherwise (including URIs without a scheme)
+     * @throws IllegalArgumentException if the string violates RFC2396 and cannot be parsed as a {@link URI}
+     * @see #isUriHttps(URI)
+     * @see <a href="https://www.rfc-editor.org/info/rfc3986/#section-3.1">RFC3986 Section 3.1</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-10.8">RFC6749 Section 10.8</a>
+     */
+    @Contract(pure = true)
+    public static boolean isUriHttps(@NonNull final String uri) {
+
+        return isUriHttps(URI.create(uri));
+    }
+
+    /**
+     * Checks whether the given {@link URI} uses the {@code https} scheme. The scheme is compared case-insensitively, as
+     * required by <a href="https://www.rfc-editor.org/info/rfc3986/#section-3.1">RFC3986 Section 3.1</a>.
+     * This is used to make sure that credentials and tokens are not transmitted in the clear, see
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-10.8">RFC6749 Section 10.8</a>.
+     *
+     * @param uri the URI to check
+     * @return {@code true} if the scheme is {@code https}, {@code false} otherwise (including URIs without a scheme)
+     * @see <a href="https://www.rfc-editor.org/info/rfc3986/#section-3.1">RFC3986 Section 3.1</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-10.8">RFC6749 Section 10.8</a>
+     */
+    @Contract(pure = true)
+    public static boolean isUriHttps(@NonNull final URI uri) {
+
+        return "https".equalsIgnoreCase(uri.getScheme());
+    }
+
 }

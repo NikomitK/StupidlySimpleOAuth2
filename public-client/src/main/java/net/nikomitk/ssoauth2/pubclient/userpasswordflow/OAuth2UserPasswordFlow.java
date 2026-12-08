@@ -6,6 +6,7 @@ import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowWrongStateException;
+import net.nikomitk.ssoauth2.exception.StandardValidationException;
 import net.nikomitk.ssoauth2.flows.OAuth2FlowBase;
 import net.nikomitk.ssoauth2.flows.types.OAuth2Flow;
 import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
@@ -102,13 +103,28 @@ public class OAuth2UserPasswordFlow extends OAuth2FlowBase {
     /**
      * Prepares the HTTP request for the Resource Owner Password Credentials Grant access token request as described in
      * <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3.2">RFC6749 Section 4.3.2</a>.
+     * <p>
+     * The request carries the resource owner's password, which
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-10.8">MUST NOT be transmitted in the clear</a>
+     * according to RFC6749 Section 10.8. Therefore, the token endpoint has to use HTTPS, unless plain HTTP is explicitly
+     * allowed via {@link net.nikomitk.ssoauth2.configuration.OAuth2FlowAdvancedConfiguration#allowPlainHttp()}.
+     * The scheme is checked before the request is built, so no request is sent to a rejected endpoint.
      *
      * @return this flow instance in order to enable chained calls
+     * @throws StandardValidationException if the token endpoint does not use HTTPS and plain HTTP is not allowed
      * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3.2">RFC6749 Section 4.3.2</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-10.8">RFC6749 Section 10.8</a>
      */
     @Override
     @Contract("-> this")
     public @NotNull OAuth2UserPasswordFlow startFlow() {
+
+        if (!configuration.advancedConfiguration()
+                          .allowPlainHttp() && !CoreUtil.isUriHttps(configuration.endpoint()
+                                                                                 .getTokenEndpoint())) {
+            throw new StandardValidationException(6749, "https://www.rfc-editor.org/info/rfc6749/#section-10.8", "The token endpoint must use HTTPS, because the resource owner's credentials must not be transmitted in the clear, but was: " + configuration.endpoint()
+                                                                                                                                                                                                                                                              .getTokenEndpoint());
+        }
 
         final String body = HttpFormBodyBuilder
                                                .newBuilder()
@@ -131,9 +147,12 @@ public class OAuth2UserPasswordFlow extends OAuth2FlowBase {
     /**
      * Requests an access token from the token endpoint using the Resource Owner Password Credentials Grant as described in
      * <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3.2">RFC6749 Section 4.3.2</a>.
+     * If {@link #startFlow()} has not been called yet, it is called first and applies the same HTTPS requirement.
      *
      * @return this flow instance in order to enable chained calls
+     * @throws StandardValidationException if the token endpoint does not use HTTPS and plain HTTP is not allowed
      * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-4.3.2">RFC6749 Section 4.3.2</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-10.8">RFC6749 Section 10.8</a>
      */
     @Override
     @Contract("-> this")
