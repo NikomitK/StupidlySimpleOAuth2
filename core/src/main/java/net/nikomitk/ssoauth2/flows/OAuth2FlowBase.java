@@ -194,6 +194,10 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
      * If the flow is not in a state where it holds tokens, it will return true.
      * This is because callers may not care if there was actually a revocation and
      * just want to make sure, there are no more valid tokens left.
+     * <p>
+     * Each revocation request contains the {@code token}, a {@code token_type_hint} if the token has one, and the
+     * {@code client_id}. The client does not authenticate, so it has to identify itself as described in
+     * <a href="https://www.rfc-editor.org/info/rfc7009/#section-2.1">RFC7009 Section 2.1</a>.
      *
      * @return true if no valid tokens are held by the flow after this operation, false otherwise
      * @throws UnsupportedOperationException if the revocation endpoint is not supported by the provider
