@@ -8,7 +8,6 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
 import net.nikomitk.ssoauth2.configuration.OAuth2FlowAdvancedConfiguration;
-import net.nikomitk.ssoauth2.configuration.OAuth2FlowConfiguration;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorResponse;
 import net.nikomitk.ssoauth2.dto.OAuth2TokenResponse;
@@ -112,21 +111,6 @@ final public class CoreUtil {
     public static @NotNull HttpRequest.Builder requestBuilder(@NonNull final URI uri) {
 
         return requestBuilder(uri, DEFAULT_HTTP_TIMEOUT, DEFAULT_USER_AGENT);
-    }
-
-    /**
-     * Creates a request builder with the timeout and User-Agent from the given flow configuration.
-     *
-     * @param uri           the URI the request is sent to
-     * @param configuration the flow configuration providing the HTTP timeout and User-Agent
-     * @return a request builder to which the method, headers and body can be added
-     */
-    @Contract("_, _ -> new")
-    public static @NotNull HttpRequest.Builder requestBuilder(@NonNull final URI uri, @NonNull final OAuth2FlowConfiguration configuration) {
-
-        return requestBuilder(uri, configuration.advancedConfiguration()
-                                                .httpTimeout(), configuration.advancedConfiguration()
-                                                                             .userAgent());
     }
 
     /**
@@ -359,29 +343,39 @@ final public class CoreUtil {
     @Contract("_ -> new")
     public static @NotNull OAuth2TokenResponse requestToken(@NonNull final HttpRequest request) throws IOException, InterruptedException, OAuth2RequestException {
 
-        return requestToken(defaultHttpClient(), request, DEFAULT_OBJECT_MAPPER);
+        return requestToken(defaultHttpClient(), request, false);
     }
 
     /**
      * Sends a token request to the token endpoint and parses the response described in
      * <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>.
      *
-     * @param httpClient   the HTTP client to use
-     * @param request      the token request
-     * @param objectMapper the ObjectMapper used to parse the response
+     * The request carries credentials and the response carries tokens, which
+     * <a href="https://www.rfc-editor.org/info/rfc6749/#section-10.8">MUST NOT be transmitted in the clear</a>, so the token
+     * endpoint has to use HTTPS unless plain HTTP is explicitly allowed. The scheme is checked before the request is sent.
+     *
+     * @param httpClient     the HTTP client to use
+     * @param request        the token request
+     * @param allowPlainHttp whether a token endpoint that does not use HTTPS is accepted
      * @return the parsed token response
-     * @throws IOException            if an I/O error occurs when sending or receiving
-     * @throws InterruptedException   if the operation is interrupted
-     * @throws OAuth2RequestException if the server returns a non-200 HTTP status code
+     * @throws StandardValidationException if the token endpoint does not use HTTPS and plain HTTP is not allowed
+     * @throws IOException                 if an I/O error occurs when sending or receiving
+     * @throws InterruptedException        if the operation is interrupted
+     * @throws OAuth2RequestException      if the server returns a non-200 HTTP status code
      * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-3.2">RFC6749 Section 3.2</a>
      * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-5.1">RFC6749 Section 5.1</a>
+     * @see <a href="https://www.rfc-editor.org/info/rfc6749/#section-10.8">RFC6749 Section 10.8</a>
      */
     @Contract("_, _, _ -> new")
-    public static @NotNull OAuth2TokenResponse requestToken(@NonNull final HttpClient httpClient, @NonNull final HttpRequest request, @NonNull final ObjectMapper objectMapper) throws IOException, InterruptedException, OAuth2RequestException {
+    public static @NotNull OAuth2TokenResponse requestToken(@NonNull final HttpClient httpClient, @NonNull final HttpRequest request, final boolean allowPlainHttp) throws IOException, InterruptedException, OAuth2RequestException {
 
+        if (!isUriHttps(request.uri()) && !allowPlainHttp) {
+            throw new StandardValidationException(6749, "https://www.rfc-editor.org/info/rfc6749/#section-10.8", "The token endpoint must use HTTPS, but was: " + request.uri()
+                                                                                                                                                                         .getScheme());
+        }
         final var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        checkRequestException(response, objectMapper);
-        return objectMapper.readValue(response.body(), OAuth2TokenResponse.class);
+        checkRequestException(response, DEFAULT_OBJECT_MAPPER);
+        return DEFAULT_OBJECT_MAPPER.readValue(response.body(), OAuth2TokenResponse.class);
     }
 
     /**

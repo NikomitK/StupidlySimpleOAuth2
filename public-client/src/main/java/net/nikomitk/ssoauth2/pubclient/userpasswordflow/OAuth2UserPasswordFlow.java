@@ -162,8 +162,7 @@ public class OAuth2UserPasswordFlow extends OAuth2FlowBase {
             startFlow();
         }
         try {
-            final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(this.configuration.advancedConfiguration()
-                                                                                              .httpClient(), this.httpRequest, objectMapper);
+            final OAuth2TokenResponse tokenResponse = flowUtil.requestToken(this.httpRequest);
             lastOAuth2TokenResponse = createAccessToken(tokenResponse);
         } catch (final IOException e) {
             throw new UncheckedIOException(e);

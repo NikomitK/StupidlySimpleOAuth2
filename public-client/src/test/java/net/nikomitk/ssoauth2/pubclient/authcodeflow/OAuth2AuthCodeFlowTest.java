@@ -3,6 +3,7 @@ package net.nikomitk.ssoauth2.pubclient.authcodeflow;
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
 import mockwebserver3.RecordedRequest;
+import net.nikomitk.ssoauth2.configuration.OAuth2FlowAdvancedConfiguration;
 import net.nikomitk.ssoauth2.dto.OAuth2Endpoint;
 import net.nikomitk.ssoauth2.dto.OAuth2ErrorCode;
 import net.nikomitk.ssoauth2.exception.OAuth2FlowInterruptedException;
@@ -39,6 +40,7 @@ class OAuth2AuthCodeFlowTest {
     private OAuth2AuthCodeFlow flow;
 
     @BeforeEach
+    @SuppressWarnings("deprecation") // allowPlainHttp is discouraged for users, but needed for the plain HTTP mock server
     void setUp() throws IOException {
 
         server = new MockWebServer();
@@ -53,6 +55,10 @@ class OAuth2AuthCodeFlowTest {
                                                                           .clientID("test-client")
                                                                           .scope("openid profile")
                                                                           .pkce(PKCE.S256)
+                                                                          // the mock server speaks plain HTTP, so the flow has to opt in explicitly
+                                                                          .advancedConfiguration(OAuth2FlowAdvancedConfiguration.builder()
+                                                                                                                                .allowPlainHttp(true)
+                                                                                                                                .build())
                                                                           .build();
         flow = new OAuth2AuthCodeFlow(config);
     }

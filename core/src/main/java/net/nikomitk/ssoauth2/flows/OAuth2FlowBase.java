@@ -15,6 +15,7 @@ import net.nikomitk.ssoauth2.states.StatelessFlowState;
 import net.nikomitk.ssoauth2.tokens.OAuth2AccessToken;
 import net.nikomitk.ssoauth2.tokens.Token;
 import net.nikomitk.ssoauth2.util.CoreUtil;
+import net.nikomitk.ssoauth2.util.FlowUtil;
 import net.nikomitk.ssoauth2.util.HttpFormBodyBuilder;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -39,6 +40,7 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
      * Shared {@link ObjectMapper} instance configured to ignore unknown JSON properties.
      */
     protected static final ObjectMapper objectMapper = CoreUtil.createObjectMapper();
+    protected final FlowUtil flowUtil;
     private volatile OAuth2FlowState state;
     private final Object lock;
     private final OAuth2FlowConfiguration configuration;
@@ -56,6 +58,7 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
         this.lock = lock;
         this.state = initialState;
         this.configuration = configuration;
+        this.flowUtil = new FlowUtil(configuration);
     }
 
     /**
@@ -165,8 +168,8 @@ public abstract class OAuth2FlowBase implements OAuth2Flow {
                                                                                             .orElse(null))
                                                .build();
 
-        final HttpRequest request = CoreUtil.requestBuilder(URI.create(configuration.endpoint()
-                                                                                    .getRevocationEndpoint()), configuration)
+        final HttpRequest request = flowUtil.requestBuilder(URI.create(configuration.endpoint()
+                                                                                    .getRevocationEndpoint()))
                                             .POST(HttpRequest.BodyPublishers.ofString(body))
                                             .header("Content-Type", "application/x-www-form-urlencoded")
                                             .build();

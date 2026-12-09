@@ -45,10 +45,10 @@ public class PubClientUtil {
                                                .build();
 
         return requestBuilder(URI.create(configuration.endpoint()
-                                                      .getTokenEndpoint()), configuration)
-                                                                                          .header("Content-Type", "application/x-www-form-urlencoded")
-                                                                                          .method("POST", HttpRequest.BodyPublishers.ofString(body))
-                                                                                          .build();
+                                                      .getTokenEndpoint()))
+                                                                           .header("Content-Type", "application/x-www-form-urlencoded")
+                                                                           .method("POST", HttpRequest.BodyPublishers.ofString(body))
+                                                                           .build();
     }
 
 

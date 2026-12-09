@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
+import static net.nikomitk.ssoauth2.util.CoreUtil.defaultHttpClient;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -219,7 +220,7 @@ class CoreUtilHttpTest {
         server.enqueue(new MockResponse.Builder().body(TOKEN_JSON)
                                                  .build());
 
-        final OAuth2TokenResponse response = CoreUtil.requestToken(tokenRequest());
+        final OAuth2TokenResponse response = CoreUtil.requestToken(defaultHttpClient(), tokenRequest(), true);
 
         assertEquals("access", response.accessToken());
         assertEquals("Bearer", response.tokenType());
@@ -234,7 +235,7 @@ class CoreUtilHttpTest {
         server.enqueue(new MockResponse.Builder().body(TOKEN_JSON)
                                                  .build());
 
-        CoreUtil.requestToken(tokenRequest());
+        CoreUtil.requestToken(defaultHttpClient(), tokenRequest(), true);
 
         final RecordedRequest request = server.takeRequest();
         assertEquals("POST", request.getMethod());
@@ -255,7 +256,7 @@ class CoreUtilHttpTest {
                                                  .body("{\"error\":\"invalid_grant\"}")
                                                  .build());
 
-        final OAuth2RequestException exception = assertThrows(OAuth2RequestException.class, () -> CoreUtil.requestToken(tokenRequest()));
+        final OAuth2RequestException exception = assertThrows(OAuth2RequestException.class, () -> CoreUtil.requestToken(defaultHttpClient(), tokenRequest(), true));
 
         assertTrue(exception.getMessage()
                             .contains(String.valueOf(status)));
@@ -269,7 +270,7 @@ class CoreUtilHttpTest {
         server.enqueue(new MockResponse.Builder().body("this is not json")
                                                  .build());
 
-        assertThrows(JsonProcessingException.class, () -> CoreUtil.requestToken(tokenRequest()));
+        assertThrows(JsonProcessingException.class, () -> CoreUtil.requestToken(defaultHttpClient(), tokenRequest(), true));
     }
 
     @Test
@@ -278,7 +279,7 @@ class CoreUtilHttpTest {
         final HttpRequest request = tokenRequest();
         server.close();
 
-        assertThrows(IOException.class, () -> CoreUtil.requestToken(request));
+        assertThrows(IOException.class, () -> CoreUtil.requestToken(defaultHttpClient(), request, true));
     }
 
     @Test
@@ -286,17 +287,16 @@ class CoreUtilHttpTest {
 
         final HttpRequest request = tokenRequest();
 
-        assertThrows(NullPointerException.class, () -> CoreUtil.requestToken(null, request, CoreUtil.createObjectMapper()));
-        assertThrows(NullPointerException.class, () -> CoreUtil.requestToken(CoreUtil.defaultHttpClient(), null, CoreUtil.createObjectMapper()));
-        assertThrows(NullPointerException.class, () -> CoreUtil.requestToken(CoreUtil.defaultHttpClient(), request, null));
+        assertThrows(NullPointerException.class, () -> CoreUtil.requestToken(null, request, false));
+        assertThrows(NullPointerException.class, () -> CoreUtil.requestToken(defaultHttpClient(), null, false));
     }
 
     // checkRequestException
 
     private HttpResponse<String> sendTokenRequest() throws Exception {
 
-        return CoreUtil.defaultHttpClient()
-                       .send(tokenRequest(), HttpResponse.BodyHandlers.ofString());
+        return defaultHttpClient()
+                                  .send(tokenRequest(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test

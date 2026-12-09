@@ -194,14 +194,13 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
 
                 final HttpRequest request = requestBuilder(URI.create(this.configuration
                                                                                         .endpoint()
-                                                                                        .getTokenEndpoint()), this.configuration).header("Content-Type", "application/x-www-form-urlencoded")
-                                                                                                                                 .method("POST", HttpRequest.BodyPublishers.ofString(body))
-                                                                                                                                 .build();
+                                                                                        .getTokenEndpoint())).header("Content-Type", "application/x-www-form-urlencoded")
+                                                                                                             .method("POST", HttpRequest.BodyPublishers.ofString(body))
+                                                                                                             .build();
 
                 try {
 
-                    final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(configuration.advancedConfiguration()
-                                                                                                 .httpClient(), request, objectMapper);
+                    final OAuth2TokenResponse tokenResponse = flowUtil.requestToken(request);
 
                     final OAuth2AccessToken accessToken = createAccessToken(tokenResponse);
                     final Optional<AuthCodeFlowState> refreshTokenPresent = createRefreshToken(tokenResponse).<AuthCodeFlowState>map(r -> new RefreshTokenPresent(r, accessToken, tokenResponse.scope()));
@@ -246,8 +245,7 @@ public class OAuth2AuthCodeFlow extends OAuth2FlowBase implements ResettableFlow
 
                 final HttpRequest request = PubClientUtil.prepareRefreshRequest(refreshTokenPresent, configuration);
                 try {
-                    final OAuth2TokenResponse tokenResponse = CoreUtil.requestToken(configuration.advancedConfiguration()
-                                                                                                 .httpClient(), request, objectMapper);
+                    final OAuth2TokenResponse tokenResponse = flowUtil.requestToken(request);
 
 
                     // the server may rotate the refresh token; if it does not, the current one stays valid
